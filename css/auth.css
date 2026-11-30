@@ -1,0 +1,24 @@
+/* Student authentication screen (Express server + SQLite) */
+.auth-screen { min-height: 100vh; display: grid; place-items: center; padding: 30px 16px; background: linear-gradient(145deg, #f0efff 0%, #f7f9fc 62%, #e8f5fa 100%); }
+.auth-screen[hidden], .app-shell[hidden], [hidden] { display: none !important; }
+.auth-card { width: min(100%, 440px); padding: clamp(28px, 5vw, 42px); border: 1px solid #e6e8f2; border-radius: 23px; background: #fff; box-shadow: 0 25px 70px rgba(46,48,85,.10); }
+.auth-brand { display: flex; align-items: center; gap: 11px; margin-bottom: 36px; }
+.auth-brand > span:last-child { display: grid; }
+.auth-brand strong { font-size: 17px; }
+.auth-brand small { font-size: 10px; letter-spacing: 1.5px; color: #8e95ad; }
+.auth-card h1 { margin: 7px 0; font-size: 28px; letter-spacing: -.8px; }
+.auth-description { color: #81899e; font-size: 12px; margin-bottom: 23px; }
+.auth-form { display: grid; gap: 15px; }
+.auth-form label { display: grid; gap: 7px; color: #4a526b; font-weight: 700; font-size: 12px; }
+.auth-form input { width: 100%; min-width: 0; height: 45px; padding: 10px 12px; border: 1px solid #d9ddeb; border-radius: 10px; color: #252a44; background: #fff; font: inherit; font-size: 13px; }
+.auth-form input:focus { outline: 2px solid #dcd9ff; border-color: #6257d9; }
+.auth-submit { min-height: 45px; border: 0; border-radius: 10px; background: #6257d9; color: white; font-weight: 750; }
+.auth-submit:hover { background: #4c41c6; }
+.auth-submit:disabled { opacity: .6; cursor: wait; }
+.auth-error { min-height: 1em; color: #b43c49; font-size: 12px; }
+.auth-switch { margin-top: 18px; text-align: center; font-size: 12px; color: #80879b; }
+.auth-switch button { border: 0; background: none; font-weight: 750; color: #6257d9; text-decoration: underline; cursor: pointer; }
+.auth-footnote { margin-top: 25px; color: #a6aabc; font-size: 10px; line-height: 1.6; }
+.logout-button { border: 1px solid #e3e4ee; border-radius: 8px; background: white; color: #6d748d; font-size: 11px; padding: 7px 10px; cursor: pointer; }
+.logout-button:hover { color: #a23c4e; border-color: #efced4; }
+@media(max-width:560px) { .auth-card { padding: 26px 22px; } .topbar-right { gap: 8px; } #account-name { max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
