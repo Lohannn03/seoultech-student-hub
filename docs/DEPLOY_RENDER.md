@@ -1,114 +1,110 @@
-# Render 클라우드 배포 가이드
+# 무료 클라우드 배포: Render Free + Neon Free
 
-프로젝트: **SeoulTech Student Hub**  
-배포 환경: **Node.js 24 + Express + SQLite (Persistent Disk)**  
-상태: GitHub에 배포 설정만 추가한 단계. Render 서비스 생성 및 공개 URL 확인은 별도 진행이 필요합니다.
+프로젝트: **SeoulTech Student Hub**
+상태: 소스 코드 및 무료 배포용 Blueprint 준비. **실제 Render/Neon 프로젝트 생성 및 클라우드 실행은 아직 확인되지 않음.**
 
-## 1. 중요한 주의사항
+## 1. 무료 구성 선택 이유
 
-- Render의 **Free Web Service는 Persistent Disk를 지원하지 않습니다.** 이 프로젝트는 SQLite로 사용자 계정과 학습 기록을 저장하므로 **유료 웹 서비스 및 디스크**를 사용합니다.
-- 저장소의 `render.yaml`에는 `plan: starter` 및 `disk.sizeGB: 1`이 설정되어 있습니다. **Render에서 실제 서비스 생성/유료 결제 승인 전에 비용을 확인하세요.**
-- GitHub Pages URL은 기존 정적 호스팅 주소입니다. Express 회원가입과 로그인 기능은 **Render의 HTTPS 웹 서비스 URL**에서 확인해야 합니다.
-- 로컬 컴퓨터의 `data/studenthub.sqlite`는 Render에 자동 업로드되지 않습니다. 첫 클라우드 배포는 기본적으로 **새 데이터베이스**를 생성합니다.
-- 학습용 프로젝트입니다. 이메일 소유 확인, 비밀번호 복구, 계정 삭제 등의 운영 서비스 기능은 아직 없습니다. 실제 개인 정보나 다른 서비스에서 쓰는 비밀번호를 테스트 계정에 사용하지 마세요.
+- **Render Free:** Node.js + Express 서버 호스팅. 일정 시간 유휴 상태가 지속되면 서버가 잠들고 재시작될 수 있음.
+- **Neon Free PostgreSQL:** 사용자 계정, 로그인 세션, 학생별 학습 데이터 저장.
+- **GitHub:** 소스 코드 저장소 및 배포 소스.
+- Render Free 파일 시스템은 임시 저장소이며 SQLite 파일을 장기 보존하는 용도로 적합하지 않음. **클라우드에서는 반드시 DATABASE_URL을 설정하여 Neon을 사용해야 합니다.**
+- Render Free 및 Neon Free에는 사용량 제한이 있으므로 서비스를 만들기 전에 최신 무료 요금과 이용 조건을 확인하세요.
 
-## 2. GitHub 준비
+참고:
+- https://render.com/docs/free
+- https://neon.com/pricing
 
-Repository: https://github.com/Lohannn03/seoultech-student-hub
+## 2. 코드 구조와 데이터베이스 선택
 
-다음 파일을 확인하세요.
+`database.js`는 다음과 같이 동작합니다.
 
-- `render.yaml` — Web Service, Node.js, 배포 명령어 및 Persistent Disk
-- `.node-version` — Node.js 24.22.1
-- `server.js` — Express 서버, API, SQLite
-- `package.json` — `npm start`, `npm test`
-- `tests/server.test.js` — 서버/계정 기능의 자동 테스트
-
-로컬에 변경 사항이 있다면 먼저 `git status`로 확인합니다. `package-lock.json`은 Git에 추가하는 것이 권장되지만 `node_modules`, `data/*.sqlite`는 커밋하면 안 됩니다.
-
-## 3. Render Dashboard에서 배포
-
-1. https://dashboard.render.com 에 로그인합니다.
-2. GitHub와 Render를 연결합니다. 저장소 `Lohannn03/seoultech-student-hub` 접근 권한을 부여합니다.
-3. **New → Blueprint**를 선택합니다.
-4. 해당 GitHub 저장소를 선택합니다. Render가 저장소 루트의 `render.yaml`을 읽습니다.
-5. Blueprint 미리 보기에서 아래 값을 확인합니다.
-   - Service Type: Web Service
-   - Name: `seoultech-student-hub`
-   - Runtime: Node
-   - Region: Singapore
-   - Plan: Starter (**유료**)
-   - Build: `npm install --no-audit --no-fund && npm test`
-   - Start: `npm start`
-   - Health Check: `/api/health`
-   - Env `NODE_ENV=production`
-   - Env `DB_PATH=/var/data/studenthub.sqlite`
-   - Disk Mount Path: `/var/data`
-   - Disk Size: `1 GB`
-6. 가격 및 결제 조건을 확인하고, 본인 의사에 따라 배포를 확정합니다.
-7. Render의 Deploys 및 Logs에서 build/test/server 시작 상태를 확인합니다.
-8. Render가 제공하는 **실제 `https://...onrender.com` 주소**를 기록합니다. 주소는 서비스가 생성된 뒤에만 확인할 수 있습니다.
-
-> 참고: 유료 배포를 원하지 않는 경우, 지속 가능한 SQLite 저장소가 없는 무료 서비스에서 계정 데이터를 저장하도록 변경하지 마세요. 서비스는 동작해도 데이터가 재시작 시 사라질 수 있습니다.
-
-## 4. 배포 후 HTTP/API 확인
-
-아래의 `<실제 Render URL>`에는 본인이 확인한 HTTPS 도메인을 사용합니다.
-
-| 테스트 | 요청 | 기대 결과 |
+| 환경 | 설정 | 데이터베이스 |
 | --- | --- | --- |
-| 웹페이지 | `GET /` | 200, HTML 로그인 화면 |
-| 상태 확인 | `GET /api/health` | 200, `{"status":"ok", ...}` |
-| 로그인 전 사용자 조회 | `GET /api/auth/me` | 401, `{"error":"로그인이 필요합니다."}` |
-| 잘못된 API | `GET /api/unknown` | 404, JSON |
-| 정적 파일 | `GET /css/auth.css` | 200, CSS |
-| 서버 소스 | `GET /server.js` | 404 |
+| 로컬 Windows | `DATABASE_URL` 없음 | `./data/studenthub.sqlite` |
+| Render Cloud | `DATABASE_URL` 환경 변수 존재 | Neon PostgreSQL |
 
-### 사용자 계정 테스트
+공유 API는 `server.js`에 있으며 `/api/auth/register`, `/api/auth/login`, `/api/auth/logout`, `/api/data` 등이 사용됩니다.
 
-1. 테스트용 이메일과 **다른 사이트에서 쓰지 않는 비밀번호**로 A 계정 생성
-2. A 계정의 시간표 및 과제 저장, 새로고침 후 복원 확인
-3. 로그아웃 → B 계정 생성 → A의 데이터가 표시되지 않는지 확인
-4. B 로그아웃 → A 재로그인 → 기존 데이터 유지 확인
-5. Render 서비스 재배포 또는 재시작 후 A 로그인 → 데이터 유지 확인
+로컬 SQLite의 기존 계정은 자동으로 Neon으로 이전되지 않습니다. 클라우드에서는 별도 계정을 생성합니다.
 
-## 5. 데이터 저장 위치와 마이그레이션
+## 3. Neon에서 무료 PostgreSQL 프로젝트 생성
 
-### 로컬 환경
+1. https://console.neon.tech 에 로그인하거나 가입합니다.
+2. **Free** 플랜으로 프로젝트를 생성합니다. 예: `seoultech-student-hub`.
+3. 프로젝트의 **Connect** 화면에서 PostgreSQL connection string을 복사합니다. 일반적으로 다음과 비슷합니다.
 
-기본 경로: `./data/studenthub.sqlite`
+   ```text
+   postgresql://USER:PASSWORD@HOST/neondb?sslmode=require
+   ```
 
-### Render 클라우드
+4. 이 전체 문자열은 **비밀 값**입니다. 채팅, GitHub 코드, README 또는 공개 캡처에 붙여넣지 마세요.
+5. **Render의 DATABASE_URL 환경 변수에만** 붙여넣습니다.
 
-`DB_PATH=/var/data/studenthub.sqlite`
+서버는 처음 연결할 때 `users`, `sessions`, `student_data` 테이블을 자동 생성하도록 작성되어 있습니다.
 
-Render 서비스의 영구 디스크가 `/var/data`에 마운트되어 있어야 SQLite 데이터가 재시작 이후에도 유지됩니다. `DB_PATH`만 설정하고 디스크를 추가하지 않으면 데이터 보존을 기대할 수 없습니다.
+Neon 연결 문서: https://neon.com/docs/get-started/connect-neon
 
-**로컬 계정은 클라우드에 자동으로 복사되지 않습니다.** 기존 계정을 반드시 이전해야 한다면 SQLite 파일을 별도로 안전하게 백업/전송/복원해야 합니다. 인증 정보가 포함되어 있으므로 SQLite 파일을 GitHub에 커밋하거나 공개 업로드하지 마세요.
+## 4. Render에서 무료 Express 서버 배포
 
-또한 정기 백업을 계획하고, 해당 서비스를 필요 이상으로 여러 인스턴스에 확장하지 마세요. 단일 SQLite 파일을 여러 인스턴스가 공유하는 구조가 아닙니다.
+1. https://dashboard.render.com 에 가입하거나 로그인합니다.
+2. GitHub를 연결하고 `Lohannn03/seoultech-student-hub` 저장소 접근을 허용합니다.
+3. **New → Blueprint**를 선택하고 저장소를 지정합니다.
+4. Render가 저장소 루트의 `render.yaml`을 읽습니다. 구성 값을 확인합니다.
 
-## 6. 장애 상황
+   - `type: web`
+   - `runtime: node`
+   - `region: singapore`
+   - **`plan: free`**
+   - `buildCommand: npm install --no-audit --no-fund && npm test`
+   - `startCommand: npm start`
+   - `healthCheckPath: /api/health`
+   - `NODE_ENV=production`
+   - `DATABASE_URL`: Neon에서 복사한 비밀 connection string
 
-- **Build 실패:** `npm test` 결과, Node.js 버전, dependency 설치 로그 확인
-- **Server 실행 실패:** `NODE_ENV`, `DB_PATH`, 디스크 mount 및 시작 로그 확인
-- **로그인/저장 실패:** 브라우저 개발자 도구 Network에서 `/api/auth/*`, `/api/data` 응답 상태 확인
-- **데이터 유실:** DB_PATH가 반드시 영구 디스크 내부인지 확인. 백업 절차 확인
-- **GitHub Pages에서 로그인 실패:** 정상적인 제한입니다. Express 서버가 없으므로 Render URL을 사용하세요.
+5. 요금 안내에서 **Free ($0)** 서비스임을 확인하고, 유료 디스크 또는 유료 플랜이 추가되어 있지 않은지 확인합니다.
+6. `DATABASE_URL`은 Render의 **secret environment variable** 설정에서 입력합니다.
+7. Blueprint 생성 및 배포를 진행한 뒤 Render의 Deploy Logs를 확인합니다.
+8. 실제로 생성된 HTTPS 주소 `https://<실제 서비스명>.onrender.com`을 기록합니다. 주소는 서비스 생성 이전에 확정할 수 없습니다.
 
-## 7. 최종 보고서에 남길 증빙
-
-- Render 서비스 대시보드 및 실제 공개 URL
-- 성공한 build와 `npm test` 로그
-- `/api/health`의 HTTP 200 / JSON 응답
-- HTTPS 로그인/대시보드 화면
-- A/B 계정 데이터 분리 및 재시작 후 데이터 유지 테스트
-- 서버 구조, API, SQLite, `DB_PATH`·Persistent Disk 구성 설명
-- AI 활용 내역과 본인이 직접 수행한 테스트·검증 기록
-
-공식 참고 자료:
+Render 참고:
 - https://render.com/docs/infrastructure-as-code
-- https://render.com/docs/blueprint-spec
-- https://render.com/docs/disks
+- https://render.com/docs/free
 - https://render.com/docs/deploy-node-express-app
-- https://render.com/pricing
+
+## 5. 배포 후 반드시 확인할 테스트
+
+`<배포한 Render URL>`을 본인이 받은 실제 HTTPS URL로 바꾸어 진행합니다.
+
+| 테스트 | 기대 결과 |
+| --- | --- |
+| `GET /` | 로그인/회원가입 화면 표시 |
+| `GET /api/health` | HTTP 200 JSON |
+| `GET /api/auth/me` (비로그인) | HTTP 401 로그인 필요 |
+| 회원가입 → 로그인 | 개인 대시보드 표시 |
+| 계정 A에서 시간표 추가 후 새로고침 | A의 데이터 복원 |
+| 계정 B에서 접속 | A의 데이터가 보이지 않음 |
+| 로그아웃 → 재로그인 | 기존 학습 데이터 복원 |
+| Render 재배포 후 로그인 | Neon에 저장된 데이터 유지 |
+
+Render Free가 휴면 상태일 때 첫 접속은 느릴 수 있습니다.
+
+## 6. 중요 제한 사항
+
+- **로컬 SQLite 사용자의 데이터는 클라우드에 자동 이관되지 않습니다.** 재등록이 필요하며 기존 DB 파일은 삭제하지 마세요.
+- Neon의 무료 이용 한도를 초과하면 연결이 제한될 수 있으므로 사용량을 확인하세요.
+- 테스트 계정에는 다른 서비스와 동일한 비밀번호를 사용하지 마세요.
+- 현재 학생 신분/이메일 실제 소유 여부를 확인하지 않으며, 비밀번호 재설정과 계정 삭제 기능도 없습니다.
+- 실제 개인정보를 받는 공개 서비스로 사용하려면 추가 보안 테스트, 백업, 개인정보 처리 및 운영 정책이 필요합니다.
+- `DATABASE_URL`은 브라우저 JavaScript에 작성하거나 GitHub에 커밋하면 안 됩니다.
+- 로컬 개발은 그대로 SQLite를 사용할 수 있습니다. 서버 측 `DATABASE_URL`을 사용하면 PostgreSQL로 전환됩니다.
+
+## 7. 최종 보고서의 증빙 자료
+
+- Render 서비스 설정: Free Web Service, Node.js, URL
+- Neon 데이터베이스 연결 상태 및 테이블 목록 (**연결 문자열·비밀번호 숨김**)
+- Deploy Log에 나타난 서버 실행 결과
+- `npm test` 결과와 `/api/health` HTTP 200
+- 회원가입/로그인/로그아웃 및 학생 A/B 데이터 분리
+- Cloud 재배포 이후 저장 데이터 유지 확인
+- AI 활용 내역, 직접 수행한 작업과 테스트 결과
