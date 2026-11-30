@@ -1,0 +1,21 @@
+# Deploy SeoulTech Student Hub (Express + SQLite) on Render.
+# Paid web service + persistent disk required for durable student accounts.
+# This file does NOT create or charge for a Render service until you deploy it.
+services:
+  - type: web
+    name: seoultech-student-hub
+    runtime: node
+    region: singapore
+    plan: starter
+    buildCommand: npm install --no-audit --no-fund && npm test
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DB_PATH
+        value: /var/data/studenthub.sqlite
+    disk:
+      name: studenthub-data
+      mountPath: /var/data
+      sizeGB: 1
