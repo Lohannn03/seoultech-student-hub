@@ -5,7 +5,8 @@ const assert = require("node:assert/strict");
 const { createApp } = require("../server");
 
 async function withServer(run) {
-  const server = createApp().listen(0, "127.0.0.1");
+  // Use an isolated in-memory database for every test.
+  const server = createApp({ databasePath: ":memory:", cookieSecure: false }).listen(0, "127.0.0.1");
   try {
     await new Promise(resolve => server.once("listening", resolve));
     const base = `http://127.0.0.1:${server.address().port}`;
@@ -16,44 +17,105 @@ async function withServer(run) {
     });
   }
 }
+async function jsonRequest(base, method, endpoint, body, sessionCookie) {
+  const response = await fetch(base + endpoint, {
+    method,
+    headers: {
+      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      ...(sessionCookie ? { Cookie: sessionCookie } : {})
+    },
+    body: body === undefined ? undefined : JSON.stringify(body)
+  });
+  return { response, data: await response.json(), cookie: response.headers.get("set-cookie")?.split(";")[0] };
+}
 
-test("GET / serves the existing Korean HTML page", () => withServer(async base => {
+test("GET / serves Korean HTML and account form", () => withServer(async base => {
   const response = await fetch(base + "/");
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type"), /text\/html/);
-  assert.match(await response.text(), /SeoulTech Student Hub/);
+  const html = await response.text();
+  assert.match(html, /SeoulTech Student Hub/);
+  assert.match(html, /auth-form/);
 }));
 
-test("GET /css/dashboard.css serves stylesheet", () => withServer(async base => {
-  const response = await fetch(base + "/css/dashboard.css");
-  assert.equal(response.status, 200);
-  assert.match(await response.text(), /\.stat-card/);
-}));
-
-test("GET /js/app.js serves frontend JavaScript", () => withServer(async base => {
-  const response = await fetch(base + "/js/app.js");
-  assert.equal(response.status, 200);
-  assert.match(await response.text(), /DOMContentLoaded/);
-}));
-
-test("GET /api/health responds with status 200 and JSON", () => withServer(async base => {
-  const response = await fetch(base + "/api/health");
-  assert.equal(response.status, 200);
-  assert.match(response.headers.get("content-type"), /application\/json/);
-  assert.deepEqual(await response.json(), {
-    status: "ok", service: "SeoulTech Student Hub", server: "Express"
-  });
-}));
-
-test("unknown API returns JSON 404", () => withServer(async base => {
-  const response = await fetch(base + "/api/unknown");
-  assert.equal(response.status, 404);
-  assert.deepEqual(await response.json(), { error: "API endpoint not found" });
-}));
-
-test("server source is not publicly served", () => withServer(async base => {
-  for (const path of ["/server.js", "/package.json", "/README.md"]) {
-    const response = await fetch(base + path);
-    assert.equal(response.status, 404);
+test("GET /css and /js serve public assets", () => withServer(async base => {
+  for (const [endpoint, marker] of [
+    ["/css/auth.css", ".auth-screen"],
+    ["/css/dashboard.css", ".stat-card"],
+    ["/js/auth.js", "StudentAuth"],
+    ["/js/app.js", "DOMContentLoaded"]
+  ]) {
+    const response = await fetch(base + endpoint);
+    assert.equal(response.status, 200);
+    assert.ok((await response.text()).includes(marker));
   }
+}));
+
+test("GET /api/health returns JSON", () => withServer(async base => {
+  const { response, data } = await jsonRequest(base, "GET", "/api/health");
+  assert.equal(response.status, 200);
+  assert.deepEqual(data, { status: "ok", service: "SeoulTech Student Hub", server: "Express" });
+}));
+
+test("invalid API and nonpublic files return 404", () => withServer(async base => {
+  assert.equal((await jsonRequest(base, "GET", "/api/unknown")).response.status, 404);
+  for (const endpoint of ["/server.js", "/package.json", "/README.md", "/data/studenthub.sqlite"]) {
+    assert.equal((await fetch(base + endpoint)).status, 404);
+  }
+}));
+
+test("registration, login, logout, and account isolation", () => withServer(async base => {
+  const password = "correct-horse-battery";
+  const studentA = await jsonRequest(base, "POST", "/api/auth/register", {
+    name: "Student A", email: "student-a@example.com", password
+  });
+  assert.equal(studentA.response.status, 201);
+  assert.equal(studentA.data.user.email, "student-a@example.com");
+  assert.match(studentA.response.headers.get("set-cookie"), /HttpOnly; SameSite=Strict/);
+  const cookieA = studentA.cookie;
+  assert.equal((await jsonRequest(base, "GET", "/api/auth/me", undefined, cookieA)).response.status, 200);
+  assert.equal((await jsonRequest(base, "GET", "/api/data")).response.status, 401);
+
+  const recordsA = {
+    classes: [{ id: 1, subject: "웹프로그래밍", day: 2, start: "09:00", end: "11:00" }],
+    tasks: [{ id: 2, subject: "웹프로그래밍", title: "과제 A", due: "2026-12-01", done: false }],
+    sessions: [{ id: 3, subject: "웹프로그래밍", date: "2026-11-30", minutes: 60 }]
+  };
+  assert.equal((await jsonRequest(base, "PUT", "/api/data", recordsA, cookieA)).response.status, 200);
+  const studentB = await jsonRequest(base, "POST", "/api/auth/register", {
+    name: "Student B", email: "student-b@example.com", password
+  });
+  assert.equal(studentB.response.status, 201);
+  assert.deepEqual((await jsonRequest(base, "GET", "/api/data", undefined, studentB.cookie)).data,
+    { classes: [], tasks: [], sessions: [] });
+  assert.deepEqual((await jsonRequest(base, "GET", "/api/data", undefined, cookieA)).data, recordsA);
+
+  assert.equal((await jsonRequest(base, "POST", "/api/auth/logout", {}, cookieA)).response.status, 200);
+  assert.equal((await jsonRequest(base, "GET", "/api/data", undefined, cookieA)).response.status, 401);
+  assert.equal((await jsonRequest(base, "POST", "/api/auth/login", {
+    email: "student-a@example.com", password: "wrong"
+  })).response.status, 401);
+  const relogin = await jsonRequest(base, "POST", "/api/auth/login", {
+    email: "student-a@example.com", password
+  });
+  assert.equal(relogin.response.status, 200);
+  assert.deepEqual((await jsonRequest(base, "GET", "/api/data", undefined, relogin.cookie)).data, recordsA);
+}));
+
+test("rejects bad registration and invalid data", () => withServer(async base => {
+  assert.equal((await jsonRequest(base, "POST", "/api/auth/register", {
+    name: "A", email: "bad", password: "123"
+  })).response.status, 400);
+  const a = await jsonRequest(base, "POST", "/api/auth/register", {
+    name: "Student", email: "student@example.com", password: "a-strong-password"
+  });
+  assert.equal((await jsonRequest(base, "POST", "/api/auth/register", {
+    name: "Other", email: "STUDENT@example.com", password: "a-strong-password"
+  })).response.status, 409);
+  const invalidData = { classes: [], tasks: [{ id: 1, subject: "test", title: "bad", due: "nonsense", done: false }], sessions: [] };
+  assert.equal((await jsonRequest(base, "PUT", "/api/data", invalidData, a.cookie)).response.status, 400);
+  const malicious = await fetch(base + "/api/auth/logout", {
+    method: "POST", headers: { "Origin": "https://malicious.example", Cookie: a.cookie, "Content-Type": "application/json" }, body: "{}"
+  });
+  assert.equal(malicious.status, 403);
 }));
