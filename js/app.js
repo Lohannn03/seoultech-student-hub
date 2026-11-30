@@ -1,38 +1,35 @@
 /**
  * SeoulTech Student Hub – Week 4
- * DOM events, JSON/localStorage, study tracking and Open-Meteo Fetch API.
+ * Student authentication, user-specific data sync, study tracker and weather.
  */
 "use strict";
 
 document.addEventListener("DOMContentLoaded", () => {
-  const KEY = "seoultech-hub-week4-v1";
-  let storageAvailable = true;
-  function loadState() {
-    try {
-      const parsed = JSON.parse(localStorage.getItem(KEY) || "{}");
-      return parsed && typeof parsed === "object" ? parsed : {};
-    } catch (error) {
-      console.warn("저장 데이터를 읽을 수 없습니다.", error);
-      return {};
-    }
-  }
-  const saved = loadState();
-  const validText = value => typeof value === "string" && value.trim().length > 0;
+  // User-owned data comes from the Express API, not shared browser localStorage.
+  const classes = [];
+  const tasks = [];
+  const sessions = [];
+  let nextId = 1;
+  let saveQueue = Promise.resolve();
+  let userEpoch = 0;
   const validDate = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "T00:00:00"));
-  const classes = Array.isArray(saved.classes) ? saved.classes.filter(x => x && Number.isInteger(x.id) && validText(x.subject) && Number.isInteger(x.day) && x.day >= 0 && x.day <= 6 && /^\d{2}:\d{2}$/.test(x.start) && /^\d{2}:\d{2}$/.test(x.end) && x.start < x.end) : [];
-  const tasks = Array.isArray(saved.tasks) ? saved.tasks.filter(x => x && Number.isInteger(x.id) && validText(x.title) && validText(x.subject) && validDate(x.due) && typeof x.done === "boolean") : [];
-  const sessions = Array.isArray(saved.sessions) ? saved.sessions.filter(x => x && Number.isInteger(x.id) && validText(x.subject) && validDate(x.date) && Number.isInteger(x.minutes) && x.minutes >= 1 && x.minutes <= 1440) : [];
-  let nextId = Math.max(0, ...[...classes,...tasks,...sessions].map(x => x.id)) + 1;
+
+  function showSaveError(error) {
+    console.error("계정 데이터 저장 실패:", error);
+    const note = document.querySelector("#storage-notice");
+    if (note) note.textContent = "저장에 실패했습니다. 인터넷 연결과 로그인 상태를 확인한 후 다시 시도해 주세요.";
+  }
   function saveState() {
-    try {
-      localStorage.setItem(KEY, JSON.stringify({ classes, tasks, sessions }));
-      storageAvailable = true;
-    } catch (error) {
-      console.warn("데이터를 저장할 수 없습니다.", error);
-      storageAvailable = false;
+    // Serialize writes to avoid older requests overwriting newer edits.
+    const epoch = userEpoch;
+    const snapshot = JSON.stringify({ classes, tasks, sessions });
+    saveQueue = saveQueue.catch(() => {}).then(async () => {
+      if (epoch !== userEpoch) return;
+      await StudentAuth.request("/api/data", { method: "PUT", body: snapshot });
       const note = document.querySelector("#storage-notice");
-      if (note) note.textContent = "브라우저 저장소에 데이터를 저장할 수 없습니다. 새로고침 시 내용이 사라질 수 있습니다.";
-    }
+      if (note) note.textContent = "";
+    }).catch(showSaveError);
+    return saveQueue;
   }
 
   const classForm = document.querySelector("#class-form");
@@ -188,7 +185,7 @@ document.addEventListener("DOMContentLoaded", () => {
   renderClasses();
   renderTasks();
 
-  // Week 4: study records, stored locally and summarized by calendar week.
+  // Study records are persisted in SQLite for the logged-in student.
   const studyForm = document.querySelector("#study-form");
   const studyList = document.querySelector("#study-list");
   const dateInput = studyForm.elements.namedItem("date");
@@ -296,4 +293,35 @@ document.addEventListener("DOMContentLoaded", () => {
   fetchWeather();
   renderStudies();
 
+  function clearStudent() {
+    userEpoch++;
+    classes.splice(0);
+    tasks.splice(0);
+    sessions.splice(0);
+    nextId = 1;
+    renderClasses();
+    renderTasks();
+    renderStudies();
+  }
+  async function loadStudent(user) {
+    userEpoch++;
+    const data = await StudentAuth.request("/api/data");
+    classes.splice(0, classes.length, ...(Array.isArray(data.classes) ? data.classes : []));
+    tasks.splice(0, tasks.length, ...(Array.isArray(data.tasks) ? data.tasks : []));
+    sessions.splice(0, sessions.length, ...(Array.isArray(data.sessions) ? data.sessions : []));
+    nextId = Math.max(0, ...[...classes, ...tasks, ...sessions].map(x => x.id)) + 1;
+    document.querySelector("#account-name").textContent = user.name;
+    document.querySelector("#sidebar-username").textContent = user.name;
+    document.querySelector("#sidebar-email").textContent = user.email;
+    document.querySelector("#account-avatar").textContent = user.name.slice(0, 1).toUpperCase();
+    renderClasses();
+    renderTasks();
+    renderStudies();
+  }
+
+  StudentAuth.initialize({
+    onLogin: loadStudent,
+    beforeLogout: async () => await saveQueue,
+    onLogout: clearStudent
+  });
 });
