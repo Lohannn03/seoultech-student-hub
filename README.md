@@ -2,7 +2,7 @@
 
 > 서울과학기술대학교 학생들을 위한 스마트 대학생활 통합 관리 웹 플랫폼
 
-**개발 상태:** 4주차 데이터 저장 및 API 연동 기능 구현 단계 (개발 진행 중)  
+**개발 상태:** 5주차 Node.js + Express 서버 코드 추가 (로컬 실행 검증 필요, 클라우드 배포 6주차 예정)  
 **프로젝트 유형:** 웹프로그래밍 개인 프로젝트  
 **웹사이트:** https://lohannn03.github.io/seoultech-student-hub/  
 **GitHub:** https://github.com/Lohannn03/seoultech-student-hub
@@ -43,6 +43,10 @@
 | 통계 시각화 | 이번 주 요일별 학습 시간 막대 표시 | 기본 구현 |
 | 데이터 저장 | localStorage를 활용한 시간표·과제·학습 기록 저장/복원 | 구현 |
 | 공개 API 연동 | Open-Meteo의 서울 기온·습도·날씨 데이터 조회 | 구현 |
+| Node.js + Express 웹 서버 | 정적 HTML/CSS/JS 파일 제공 | 코드 구현, 실행 검증 필요 |
+| 서버 상태 확인 API | `GET /api/health` (HTTP 200 + JSON) | 코드 구현, 실행 검증 필요 |
+| HTTP 동작 테스트 | `node --test` 기반 서버 응답 테스트 | 테스트 코드 작성, 실행 검증 필요 |
+| 클라우드 Express 배포 | Node.js 서버 외부 배포 | 6주차 예정 |
 | 로그인/계정 관리 | 사용자 인증 및 계정 기능 | 현재 미구현 |
 
 > **주의:** 시간표·과제·학습 기록은 현재 브라우저의 localStorage에 저장됩니다. 동일한 브라우저와 동일한 사이트 주소에서 다시 방문하면 저장된 자료를 불러오지만, 브라우저 데이터 삭제·시크릿 모드·저장소 차단 시 데이터가 유지되지 않을 수 있습니다. 로그인/서버 데이터베이스 연동은 아직 구현되지 않았습니다. 내비게이션은 한 페이지 내의 섹션 이동 방식입니다.
@@ -58,7 +62,8 @@
 - **Web Storage / JSON:** localStorage에 사용자 입력 저장 및 복원
 - **Fetch API:** Open-Meteo의 서울 현재 날씨 JSON 응답 조회
 - **Git / GitHub:** 소스 코드 버전 관리
-- **GitHub Pages:** 정적 웹사이트 배포
+- **GitHub Pages:** 기존 정적 웹사이트 배포
+- **Node.js / Express:** 5주차 웹 서버 및 JSON API 코드 추가 (실행 검증 필요)
 
 ### 향후 도입 검토 기술
 
@@ -80,6 +85,11 @@ seoultech-student-hub/
 │   └── responsive.css
 ├── js/
 │   └── app.js
+├── tests/
+│   └── server.test.js
+├── server.js
+├── package.json
+├── .gitignore
 └── README.md
 ```
 
@@ -93,6 +103,10 @@ seoultech-student-hub/
 | `css/dashboard.css` | 대시보드 카드, 입력 폼 및 목록 스타일 |
 | `css/responsive.css` | 화면 크기별 반응형 스타일 |
 | `js/app.js` | 내비게이션, 시간표·과제·학습 기록, localStorage 및 날씨 API 로직 |
+| `server.js` | Express 앱 생성, 정적 파일 제공, 상태 확인 API 및 404 처리 |
+| `package.json` | Node.js 실행 명령 및 Express 의존성 설정 |
+| `tests/server.test.js` | 정적 파일, JSON API, 오류 상태의 HTTP 자동 테스트 |
+| `.gitignore` | node_modules 및 로컬 환경 파일의 Git 추적 제외 |
 
 ## 6. 실행 방법
 
@@ -102,7 +116,9 @@ seoultech-student-hub/
 
 **https://lohannn03.github.io/seoultech-student-hub/**
 
-### 로컬 실행
+### 로컬 실행 — Node.js + Express (5주차)
+
+**사전 준비:** Node.js 20 이상 및 npm 설치.
 
 1. 프로젝트를 복제합니다.
 
@@ -116,9 +132,31 @@ seoultech-student-hub/
    cd seoultech-student-hub
    ```
 
-3. `index.html`을 웹 브라우저에서 열어 화면을 확인합니다.
+3. 의존성을 설치합니다.
 
-현재 구현된 기능에는 별도의 서버나 패키지 설치가 필요하지 않습니다.
+   ```bash
+   npm install
+   ```
+
+4. Express 웹 서버를 실행합니다.
+
+   ```bash
+   npm start
+   ```
+
+5. 브라우저에서 `http://localhost:3000`에 접속합니다. 상태 확인 API는 `http://localhost:3000/api/health`입니다.
+
+6. 테스트 코드를 실행하려면 다음 명령어를 사용합니다.
+
+   ```bash
+   npm test
+   ```
+
+포트를 변경하려면 서버 실행 시 `PORT` 환경 변수를 설정할 수 있습니다.
+
+**검증 상태:** 서버와 테스트 코드를 GitHub에 추가했으나, 개발 보조 환경에서 npm registry 연결이 되지 않아 실제 `npm install`, `npm start`, `npm test` 실행 결과는 확인하지 못했습니다. 따라서 서버 구동 및 테스트 통과 여부는 아직 미검증입니다.
+
+기존 GitHub Pages 주소는 프론트엔드 정적 배포 주소이며 Express 서버 배포 주소가 아닙니다. 클라우드 Express 배포는 6주차에 진행할 예정입니다.
 
 ## 7. 기본 사용 방법
 
@@ -163,17 +201,20 @@ seoultech-student-hub/
 | **2주차** | 요구사항 분석, HTML5 구조 설계, CSS3 기본 대시보드 및 반응형 UI 구현 | 완료 |
 | **3주차** | JavaScript 및 DOM API 기반 메뉴 이동, 시간표 관리, 과제 관리 기능 구현 | 코드 구현 완료 |
 | **4주차** | localStorage 저장·복원, 학습 시간 기록·주간 합계, Open-Meteo 날씨 API 연동 | 코드 구현 완료 |
-| **5주차** | 통합 테스트, 오류 수정, UI 개선, 결과 보고서 및 발표 준비 | 예정 |
+| **5주차** | Node.js/Express 서버 구성, 정적 파일 제공, JSON 상태 확인 API 및 HTTP 테스트 코드 작성 | 코드 작성 완료, 실행 검증 필요 |
+| **6주차** | Express 서버 클라우드 배포, 통합 테스트, AI 활용 내역 및 최종 보고서 | 예정 |
 
 ## 9. 향후 개발 계획
 
-### 5주차 – 통합 테스트 및 최종 개선
+### 6주차 – 클라우드 배포, 통합 테스트 및 최종 개선
 
+- `npm install`, `npm start`, `npm test` 로컬 실행 및 서버 응답 확인
+- Node.js/Express 서버의 클라우드 배포 및 공개 URL 검증
 - 시간표·과제·학습 기록의 등록/삭제/새로고침 복원 테스트
 - Open-Meteo API 통신 성공·실패 상태 확인
 - 모바일·데스크톱 반응형 화면 및 접근성 점검
 - 레이아웃, 안내 문구, 입력값 검증 및 오류 처리 개선
-- README, 결과 보고서 및 발표/시연 자료 최종 정리
+- README, AI 활용 내역, 모듈/데이터 처리 설명, 화면 캡처, 최종 보고서 및 발표/시연 자료 정리
 
 ## 10. 현재 한계
 
@@ -182,7 +223,8 @@ seoultech-student-hub/
 - 학습 기록 및 주간 막대 표시는 기본 수준으로 구현하였으며, 강의 자료 관리와 상세 분석 기능은 미구현입니다.
 - 날씨 API는 서울 고정 좌표를 이용하므로 사용자의 실제 위치 기반 날씨 정보는 아닙니다.
 - 사용자별 계정, 서버 데이터베이스 및 인증 기능은 구현되지 않았습니다.
-- 브라우저별·기기별 실제 동작 및 API 응답 테스트 결과는 아직 별도 확인이 필요합니다.
+- 브라우저별·기기별 실제 동작, Express 서버 구동 및 API 응답 테스트 결과는 아직 별도 확인이 필요합니다.
+- Express 서버는 클라우드에 아직 배포되지 않았습니다. 현재 공개된 GitHub Pages 사이트는 정적 버전입니다.
 
 ## 11. 프로젝트 정보
 
