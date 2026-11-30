@@ -1,0 +1,102 @@
+"use strict";
+
+// Account screen and session lifecycle. Passwords never go into localStorage.
+window.StudentAuth = (() => {
+  let callbacks = {};
+  const authScreen = () => document.querySelector("#auth-screen");
+  const app = () => document.querySelector(".app-shell");
+  const errorElement = () => document.querySelector("#auth-error");
+  let mode = "login";
+
+  async function request(url, options = {}) {
+    const response = await fetch(url, {
+      credentials: "same-origin",
+      ...options,
+      headers: { ...(options.body ? { "Content-Type": "application/json" } : {}), ...(options.headers || {}) }
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const error = new Error(result.error || "요청을 완료하지 못했습니다.");
+      error.status = response.status;
+      throw error;
+    }
+    return result;
+  }
+  function showScreen() {
+    app().hidden = true;
+    authScreen().hidden = false;
+  }
+  function showApp() {
+    authScreen().hidden = true;
+    app().hidden = false;
+  }
+  function setMode(next) {
+    mode = next;
+    const registering = mode === "register";
+    document.querySelector("#auth-title").textContent = registering ? "회원가입" : "로그인";
+    document.querySelector("#auth-submit").textContent = registering ? "계정 만들기" : "로그인";
+    document.querySelector("#auth-switch-label").textContent = registering ? "이미 계정이 있으신가요?" : "계정이 없으신가요?";
+    document.querySelector("#auth-switch-button").textContent = registering ? "로그인" : "회원가입";
+    document.querySelector("#register-name-field").hidden = !registering;
+    document.querySelector("#auth-name").required = registering;
+    document.querySelector("#auth-password").autocomplete = registering ? "new-password" : "current-password";
+    errorElement().textContent = "";
+  }
+  async function completeLogin(user) {
+    await callbacks.onLogin(user);
+    document.querySelector("#auth-form").reset();
+    errorElement().textContent = "";
+    showApp();
+  }
+  async function initialize(handlers) {
+    callbacks = handlers;
+    document.querySelector("#auth-switch-button").addEventListener("click", () => {
+      setMode(mode === "login" ? "register" : "login");
+    });
+    document.querySelector("#auth-form").addEventListener("submit", async event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const button = document.querySelector("#auth-submit");
+      const info = new FormData(form);
+      const payload = {
+        email: String(info.get("email") || "").trim(),
+        password: String(info.get("password") || "")
+      };
+      if (mode === "register") payload.name = String(info.get("name") || "").trim();
+      button.disabled = true;
+      errorElement().textContent = "";
+      try {
+        const url = mode === "register" ? "/api/auth/register" : "/api/auth/login";
+        const result = await request(url, { method: "POST", body: JSON.stringify(payload) });
+        await completeLogin(result.user);
+      } catch (error) {
+        errorElement().textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    });
+    document.querySelector("#logout-button").addEventListener("click", async () => {
+      const button = document.querySelector("#logout-button");
+      button.disabled = true;
+      try {
+        if (callbacks.beforeLogout) await callbacks.beforeLogout();
+        await request("/api/auth/logout", { method: "POST", body: "{}" });
+        callbacks.onLogout();
+        setMode("login");
+        showScreen();
+      } catch (error) {
+        alert("로그아웃 중 오류가 발생했습니다: " + error.message);
+      } finally {
+        button.disabled = false;
+      }
+    });
+    showScreen();
+    try {
+      const current = await request("/api/auth/me");
+      await completeLogin(current.user);
+    } catch (error) {
+      if (error.status !== 401) errorElement().textContent = "서버 연결을 확인해 주세요.";
+    }
+  }
+  return { request, initialize };
+})();
