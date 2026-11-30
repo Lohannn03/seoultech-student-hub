@@ -2,10 +2,9 @@
 
 const express = require("express");
 const path = require("node:path");
-const fs = require("node:fs");
 const { randomBytes, createHash, scrypt, timingSafeEqual } = require("node:crypto");
 const { promisify } = require("node:util");
-const { DatabaseSync } = require("node:sqlite");
+const { createDatabase } = require("./database");
 
 const scryptAsync = promisify(scrypt);
 const ROOT = __dirname;
@@ -14,31 +13,7 @@ const HASH_OPTIONS = { N: 1 << 16, r: 8, p: 1, maxmem: 128 * 1024 * 1024 };
 
 function createApp(options = {}) {
   const app = express();
-  const dbPath = options.databasePath || process.env.DB_PATH || path.join(ROOT, "data", "studenthub.sqlite");
-  if (dbPath !== ":memory:") fs.mkdirSync(path.dirname(dbPath), { recursive: true });
-  const db = new DatabaseSync(dbPath);
-  db.exec("PRAGMA foreign_keys = ON");
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS users (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT NOT NULL,
-      email TEXT NOT NULL UNIQUE COLLATE NOCASE,
-      salt TEXT NOT NULL,
-      password_hash TEXT NOT NULL,
-      created_at INTEGER NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS sessions (
-      token_hash TEXT PRIMARY KEY,
-      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      expires_at INTEGER NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS student_data (
-      user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-      body TEXT NOT NULL,
-      updated_at INTEGER NOT NULL
-    );
-  `);
-  db.prepare("DELETE FROM sessions WHERE expires_at < ?").run(Date.now());
+  const db = createDatabase(options);
 
   const secure = options.cookieSecure === undefined ? process.env.NODE_ENV === "production" : options.cookieSecure;
   const cookieName = secure ? "__Host-studenthub" : "studenthub";
@@ -53,27 +28,22 @@ function createApp(options = {}) {
   function tokenHash(token) {
     return createHash("sha256").update(token).digest("hex");
   }
-  function getSession(req) {
+  async function getSession(req) {
     const raw = req.headers.cookie || "";
     const pair = raw.split(";").map(v => v.trim()).find(v => v.startsWith(cookieName + "="));
     const token = pair ? pair.slice(cookieName.length + 1) : "";
     if (!/^[a-f0-9]{64}$/.test(token)) return null;
-    return db.prepare(`
-      SELECT users.id, users.name, users.email
-      FROM sessions JOIN users ON users.id = sessions.user_id
-      WHERE sessions.token_hash = ? AND sessions.expires_at > ?
-    `).get(tokenHash(token), Date.now()) || null;
+    return await db.findSession(tokenHash(token), Date.now());
   }
-  function authRequired(req, res, next) {
-    const user = getSession(req);
+  async function authRequired(req, res, next) {
+    const user = await getSession(req);
     if (!user) return res.status(401).json({ error: "로그인이 필요합니다." });
     req.student = user;
     next();
   }
-  function issueSession(res, userId) {
+  async function issueSession(res, userId) {
     const token = randomBytes(32).toString("hex");
-    db.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)")
-      .run(tokenHash(token), userId, Date.now() + SESSION_AGE);
+    await db.createSession(tokenHash(token), userId, Date.now() + SESSION_AGE);
     res.setHeader("Set-Cookie", cookie(token, SESSION_AGE / 1000));
   }
   function validateSameOrigin(req, res, next) {
@@ -110,7 +80,16 @@ function createApp(options = {}) {
       && sessions.every(x => validId(x) && validText(x.subject, 70) && validDate(x.date) && Number.isInteger(x.minutes) && x.minutes >= 1 && x.minutes <= 1440);
   }
 
-  // The API accepts JSON only, and checks Origin in addition to SameSite cookies.
+  // Wait for schema initialization before processing API requests.
+  app.use("/api", async (req, res, next) => {
+    try { await db.ready; } catch (error) {
+      console.error("Database unavailable:", error.message);
+      return res.status(503).json({ error: "데이터베이스 연결이 불가능합니다." });
+    }
+    next();
+  });
+
+  // Check Origin on writes in addition to SameSite cookies.
   app.use("/api", (req, res, next) => {
     if (["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) return validateSameOrigin(req, res, next);
     next();
@@ -129,18 +108,17 @@ function createApp(options = {}) {
       || typeof password !== "string" || password.length < 10 || password.length > 128) {
       return res.status(400).json({ error: "이름, 이메일, 비밀번호(10자 이상)를 확인해 주세요." });
     }
-    if (db.prepare("SELECT id FROM users WHERE email = ?").get(clean)) {
+    if (await db.findUserByEmail(clean)) {
       return res.status(409).json({ error: "이미 가입된 이메일입니다." });
     }
     const salt = randomBytes(16).toString("hex");
     const hash = await hashPassword(password, salt);
     try {
-      const row = db.prepare("INSERT INTO users (name, email, salt, password_hash, created_at) VALUES (?, ?, ?, ?, ?)")
-        .run(cleanName, clean, salt, hash, Date.now());
-      issueSession(res, Number(row.lastInsertRowid));
-      return res.status(201).json({ user: publicUser({ id: Number(row.lastInsertRowid), name: cleanName, email: clean }) });
+      const userId = await db.createUser(cleanName, clean, salt, hash, Date.now());
+      await issueSession(res, userId);
+      return res.status(201).json({ user: publicUser({ id: userId, name: cleanName, email: clean }) });
     } catch (error) {
-      if (String(error.message).includes("UNIQUE")) return res.status(409).json({ error: "이미 가입된 이메일입니다." });
+      if (error.code === "23505" || String(error.message).includes("UNIQUE")) return res.status(409).json({ error: "이미 가입된 이메일입니다." });
       throw error;
     }
   });
@@ -156,7 +134,7 @@ function createApp(options = {}) {
       return res.status(429).json({ error: "로그인 시도가 많습니다. 15분 후 다시 시도해 주세요." });
     }
     if (!limit || limit.until <= now) loginFailures.set(key, { count: 0, until: now + 15 * 60 * 1000 });
-    const row = db.prepare("SELECT * FROM users WHERE email = ?").get(clean);
+    const row = await db.findUserByEmail(clean);
     const salt = row ? row.salt : "00".repeat(16);
     const computed = Buffer.from(await hashPassword(password, salt), "hex");
     const expected = Buffer.from(row ? row.password_hash : "00".repeat(64), "hex");
@@ -165,38 +143,36 @@ function createApp(options = {}) {
       return res.status(401).json({ error: "이메일 또는 비밀번호가 올바르지 않습니다." });
     }
     loginFailures.delete(key);
-    issueSession(res, row.id);
+    await issueSession(res, row.id);
     res.json({ user: publicUser(row) });
   });
 
-  app.get("/api/auth/me", (req, res) => {
-    const student = getSession(req);
+  app.get("/api/auth/me", async (req, res) => {
+    const student = await getSession(req);
     if (!student) return res.status(401).json({ error: "로그인이 필요합니다." });
     res.json({ user: publicUser(student) });
   });
-  app.post("/api/auth/logout", (req, res) => {
+  app.post("/api/auth/logout", async (req, res) => {
     const raw = req.headers.cookie || "";
     const pair = raw.split(";").map(v => v.trim()).find(v => v.startsWith(cookieName + "="));
     const token = pair ? pair.slice(cookieName.length + 1) : "";
     if (/^[a-f0-9]{64}$/.test(token)) {
-      db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(tokenHash(token));
+      await db.deleteSession(tokenHash(token));
     }
     res.setHeader("Set-Cookie", cookie("", 0));
     res.json({ ok: true });
   });
 
-  app.get("/api/data", authRequired, (req, res) => {
-    const row = db.prepare("SELECT body FROM student_data WHERE user_id = ?").get(req.student.id);
-    res.json(row ? JSON.parse(row.body) : defaultData);
+  app.get("/api/data", authRequired, async (req, res) => {
+    const body = await db.readData(req.student.id);
+    res.json(body ? JSON.parse(body) : defaultData);
   });
-  app.put("/api/data", authRequired, (req, res) => {
+  app.put("/api/data", authRequired, async (req, res) => {
     if (!validData(req.body)) return res.status(400).json({ error: "저장 데이터 형식이 올바르지 않습니다." });
     const body = JSON.stringify({
       classes: req.body.classes, tasks: req.body.tasks, sessions: req.body.sessions
     });
-    db.prepare(`INSERT INTO student_data (user_id, body, updated_at) VALUES (?, ?, ?)
-      ON CONFLICT(user_id) DO UPDATE SET body = excluded.body, updated_at = excluded.updated_at`)
-      .run(req.student.id, body, Date.now());
+    await db.writeData(req.student.id, body, Date.now());
     res.json({ ok: true });
   });
 
@@ -206,13 +182,20 @@ function createApp(options = {}) {
   app.get("/", (req, res) => res.sendFile(path.join(ROOT, "index.html")));
   app.use("/api", (req, res) => res.status(404).json({ error: "API endpoint not found" }));
   app.use((req, res) => res.status(404).type("text/plain").send("404 Not Found"));
+  app.locals.database = db;
   return app;
 }
 
 if (require.main === module) {
   const port = Number(process.env.PORT) || 3000;
-  createApp().listen(port, "0.0.0.0", () => {
-    console.log(`SeoulTech Student Hub running at http://localhost:${port}`);
+  const app = createApp();
+  app.locals.database.ready.then(() => {
+    app.listen(port, "0.0.0.0", () => {
+      console.log(`SeoulTech Student Hub running at http://localhost:${port}`);
+    });
+  }).catch(error => {
+    console.error("Database initialization failed:", error.message);
+    process.exitCode = 1;
   });
 }
 
