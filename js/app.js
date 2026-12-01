@@ -430,6 +430,194 @@ document.addEventListener("DOMContentLoaded", () => {
     renderStudies();
   });
 
+  // Focus timer uses wall-clock deadlines, so background tabs do not slow it down.
+  // Finished sessions use the existing { id, subject, date, minutes } data schema.
+  const focusForm = document.querySelector("#focus-form");
+  const focusDuration = document.querySelector("#focus-duration");
+  const focusActive = document.querySelector("#focus-active");
+  const focusMini = document.querySelector("#focus-mini-timer");
+  const focusFeedback = document.querySelector("#focus-feedback");
+  const focusToggle = document.querySelector("#focus-toggle");
+  const focusMiniToggle = document.querySelector("#focus-mini-toggle");
+  const pageTitle = document.title;
+  let focusTimer = null;
+  let focusInterval = null;
+  let focusAudioContext = null;
+
+  function formatCountdown(milliseconds) {
+    const seconds = Math.ceil(Math.max(0, milliseconds) / 1000);
+    return String(Math.floor(seconds / 60)).padStart(2, "0") + ":" +
+      String(seconds % 60).padStart(2, "0");
+  }
+
+  function focusRemaining() {
+    if (!focusTimer) return 0;
+    return focusTimer.paused
+      ? focusTimer.remainingMs
+      : Math.max(0, focusTimer.endsAt - Date.now());
+  }
+
+  function unlockFocusSound() {
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      if (!focusAudioContext) focusAudioContext = new AudioContextClass();
+      if (focusAudioContext.state === "suspended") {
+        focusAudioContext.resume().catch(() => {});
+      }
+    } catch (error) {
+      console.warn("타이머 알림음을 준비할 수 없습니다.", error);
+    }
+  }
+
+  function playFocusSound() {
+    if (!focusAudioContext) return;
+    try {
+      if (focusAudioContext.state !== "running") return;
+      const oscillator = focusAudioContext.createOscillator();
+      const gain = focusAudioContext.createGain();
+      const at = focusAudioContext.currentTime;
+      oscillator.type = "sine";
+      oscillator.frequency.setValueAtTime(740, at);
+      oscillator.frequency.setValueAtTime(880, at + 0.2);
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.exponentialRampToValueAtTime(0.12, at + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.48);
+      oscillator.connect(gain);
+      gain.connect(focusAudioContext.destination);
+      oscillator.start(at);
+      oscillator.stop(at + 0.5);
+    } catch (error) {
+      console.warn("타이머 알림음을 재생할 수 없습니다.", error);
+    }
+  }
+
+  function resetFocusTimer() {
+    if (focusInterval !== null) window.clearInterval(focusInterval);
+    focusInterval = null;
+    focusTimer = null;
+    focusForm.hidden = false;
+    focusActive.hidden = true;
+    focusMini.hidden = true;
+    focusToggle.textContent = "일시정지";
+    focusMiniToggle.textContent = "일시정지";
+    focusMiniToggle.setAttribute("aria-label", "타이머 일시정지");
+    document.title = pageTitle;
+  }
+
+  function finishFocusTimer(automatic = false) {
+    if (!focusTimer) return;
+    const timer = focusTimer;
+    const elapsedMs = timer.durationMs - focusRemaining();
+    const minutes = Math.max(1, Math.min(1440, Math.ceil(elapsedMs / 60000)));
+    const subject = timer.subject;
+    if (automatic) playFocusSound();
+    resetFocusTimer();
+    sessions.push({ id: newId(), subject, date: localDateString(new Date()), minutes });
+    renderStudies();
+    saveState();
+    focusFeedback.textContent = automatic
+      ? "집중 시간이 끝났습니다. " + minutes + "분의 학습 기록을 저장했습니다."
+      : minutes + "분의 학습 기록을 저장했습니다.";
+  }
+
+  function renderFocusTimer() {
+    if (!focusTimer) return;
+    const remaining = focusRemaining();
+    if (remaining === 0 && !focusTimer.paused) {
+      finishFocusTimer(true);
+      return;
+    }
+    const clock = formatCountdown(remaining);
+    const percent = Math.min(100, Math.max(0, Math.round(
+      (focusTimer.durationMs - remaining) / focusTimer.durationMs * 100
+    )));
+    document.querySelector("#focus-clock").textContent = clock;
+    document.querySelector("#focus-mini-clock").textContent = clock;
+    document.querySelector("#focus-progress-fill").style.width = percent + "%";
+    document.querySelector("#focus-progress").setAttribute("aria-valuenow", String(percent));
+    document.querySelector("#focus-subject").textContent = focusTimer.subject;
+    document.querySelector("#focus-mini-subject").textContent = focusTimer.subject;
+    document.querySelector("#focus-state-label").textContent =
+      focusTimer.paused ? "일시정지 중" : "집중 학습 중";
+    focusActive.classList.toggle("is-paused", focusTimer.paused);
+    focusMini.classList.toggle("is-paused", focusTimer.paused);
+    focusToggle.textContent = focusTimer.paused ? "계속" : "일시정지";
+    focusMiniToggle.textContent = focusTimer.paused ? "계속" : "일시정지";
+    focusMiniToggle.setAttribute("aria-label",
+      focusTimer.paused ? "타이머 계속" : "타이머 일시정지");
+    document.title = (focusTimer.paused ? "(일시정지 " : "(") + clock + ") " + pageTitle;
+  }
+
+  function toggleFocusTimer() {
+    if (!focusTimer) return;
+    if (focusTimer.paused) {
+      focusTimer.endsAt = Date.now() + focusTimer.remainingMs;
+      focusTimer.paused = false;
+    } else {
+      focusTimer.remainingMs = focusRemaining();
+      focusTimer.paused = true;
+    }
+    renderFocusTimer();
+  }
+
+  const focusPresets = [...document.querySelectorAll("[data-focus-minutes]")];
+  function selectFocusPreset(minutes) {
+    focusPresets.forEach(button => {
+      const selected = Number(button.dataset.focusMinutes) === minutes;
+      button.classList.toggle("is-selected", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    });
+  }
+  focusPresets.forEach(button => button.addEventListener("click", () => {
+    const minutes = Number(button.dataset.focusMinutes);
+    focusDuration.value = String(minutes);
+    selectFocusPreset(minutes);
+  }));
+  focusDuration.addEventListener("input", () => selectFocusPreset(Number(focusDuration.value)));
+
+  focusForm.addEventListener("submit", event => {
+    event.preventDefault();
+    if (focusTimer) return;
+    const data = new FormData(focusForm);
+    const subject = String(data.get("subject") || "").trim();
+    const minutes = Number(data.get("duration"));
+    if (!subject || subject.length > 70 || !Number.isInteger(minutes) ||
+        minutes < 1 || minutes > 1440) {
+      focusFeedback.textContent = "학습 과목과 1~1440분의 목표 시간을 확인해 주세요.";
+      return;
+    }
+    const durationMs = minutes * 60000;
+    focusTimer = {
+      subject, durationMs, remainingMs: durationMs,
+      endsAt: Date.now() + durationMs, paused: false
+    };
+    focusFeedback.textContent = "";
+    focusForm.hidden = true;
+    focusActive.hidden = false;
+    focusMini.hidden = false;
+    unlockFocusSound(); // Called from the user's start gesture.
+    renderFocusTimer();
+    focusInterval = window.setInterval(renderFocusTimer, 250);
+  });
+  focusToggle.addEventListener("click", toggleFocusTimer);
+  focusMiniToggle.addEventListener("click", toggleFocusTimer);
+  document.querySelector("#focus-finish").addEventListener("click", () => finishFocusTimer());
+  document.querySelector("#focus-mini-finish").addEventListener("click", () => finishFocusTimer());
+  document.querySelector("#focus-cancel").addEventListener("click", () => {
+    if (!focusTimer) return;
+    resetFocusTimer();
+    focusFeedback.textContent = "집중 타이머를 취소했습니다. 학습 기록은 저장되지 않았습니다.";
+  });
+
+  // Background tabs may throttle intervals; recompute immediately on return.
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+      renderTasks();
+      renderFocusTimer();
+    }
+  });
+
   // Public weather data: Seoul coordinates, without an API key.
   async function fetchWeather() {
     const value = document.querySelector("#weather-value");
@@ -460,6 +648,8 @@ document.addEventListener("DOMContentLoaded", () => {
   renderStudies();
 
   function clearStudent() {
+    resetFocusTimer();
+    focusFeedback.textContent = "";
     userEpoch++;
     classes.splice(0);
     tasks.splice(0);
@@ -476,6 +666,8 @@ document.addEventListener("DOMContentLoaded", () => {
     resetDashboardNavigation();
   }
   async function loadStudent(user) {
+    resetFocusTimer();
+    focusFeedback.textContent = "";
     userEpoch++;
     const data = await StudentAuth.request("/api/data");
     classes.splice(0, classes.length, ...(Array.isArray(data.classes) ? data.classes : []));
