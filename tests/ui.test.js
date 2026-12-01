@@ -32,12 +32,12 @@ test("sidebar has no duplicate account card and returns to dashboard", () => {
 });
 
 test("dashboard has full-width campus, live notes and clean footer", () => {
-  assert.equal((html.match(/>THIS WEEK<\/span>/g) || []).length, 2);
+  assert.equal((html.match(/>이번 주<\/span>/g) || []).length, 2);
   assert.doesNotMatch(html, /PROJECT OVERVIEW|DEVELOPING|WEEK 4|settings-note/);
   assert.match(html, /id="note-form"/);
   assert.match(html, /id="note-list"/);
   assert.match(html, /id="note-count">0<\/span>/);
-  assert.match(html, /Built for a smarter campus life/);
+  assert.match(html, /더 스마트한 대학생활을 위한 학습 관리 플랫폼/);
   assert.doesNotMatch(html, /v1\.0 · ACTIVE/);
   const layout = source("css/layout.css");
   assert.match(layout, /\.bottom-grid\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
@@ -145,4 +145,99 @@ test("sidebar has exactly one active link on click, scroll and return to dashboa
   mockWindow.scrollY = 0;
   mockWindow.scroll();
   expectSingle("dashboard");
+});
+
+test("registration has a confirmation field and no technical hosting notice", () => {
+  assert.match(html, /id="register-password-confirm-field" hidden>비밀번호 확인/);
+  assert.match(html, /id="auth-password-confirm" name="passwordConfirm" autocomplete="new-password"/);
+  assert.match(html, /placeholder="비밀번호 다시 입력"/);
+  assert.doesNotMatch(html, /이 기능은 Express 서버가 필요합니다|GitHub Pages의 정적 버전/);
+  assert.match(auth, /confirmField\.hidden = !registering/);
+  assert.match(auth, /confirmInput\.required = registering/);
+  assert.match(auth, /비밀번호가 일치하지 않습니다\./);
+});
+
+test("requested UI captions and navigation labels are Korean", () => {
+  const korean = [
+    "서울과학기술대학교 학생 포털", "학습 공간", "캠퍼스",
+    "학습 공간 <span>/</span> <strong>대시보드</strong>",
+    "오늘의 캠퍼스 루틴", "학업 요약", "나의 대학생활",
+    "수업 일정", "이번 주", "과제 관리", "학습 관리",
+    "주간 통계", "학습 자료", "내 노트", "캠퍼스 생활",
+    "오늘의 다짐", "더 스마트한 대학생활을 위한 학습 관리 플랫폼",
+    "학교 주요 공지, 학사 일정 및 서울 날씨 정보를 한곳에서 확인하세요."
+  ];
+  for (const label of korean) assert.ok(html.includes(label), "Missing UI label: " + label);
+  const obsolete = [
+    "YOUR CAMPUS, YOUR ACCOUNT", "WORKSPACE", "CAMPUS LIFE",
+    "Workspace <span>/</span> <strong>Dashboard</strong>",
+    "YOUR CAMPUS, YOUR ROUTINE", "ACADEMIC DASHBOARD",
+    "My Student Life", "CLASS SCHEDULE", "THIS WEEK",
+    "TASK MANAGEMENT", "STUDY TRACKER", "WEEKLY",
+    "MY RESOURCES", "MY NOTES", "Stay organized",
+    "Built for a smarter campus life"
+  ];
+  for (const label of obsolete) assert.ok(!html.includes(label), "Outdated UI label: " + label);
+});
+
+test("signup mismatch never reaches the server; matching passwords can register", async () => {
+  const vm = require("node:vm");
+  const events = {};
+  const elements = {};
+  for (const key of [
+    "#auth-screen", ".app-shell", "#auth-error", "#auth-title", "#auth-submit",
+    "#auth-switch-label", "#auth-switch-button", "#register-name-field",
+    "#auth-name", "#auth-password", "#register-password-confirm-field",
+    "#auth-password-confirm", "#auth-form", "#logout-button"
+  ]) {
+    elements[key] = {
+      hidden: false, required: false, textContent: "", value: "",
+      disabled: false, autocomplete: "", 
+      addEventListener(name, fn) { events[key + ":" + name] = fn; },
+      focus() { this.focused = true; },
+      reset() { this.resetCalled = true; }
+    };
+  }
+  const form = elements["#auth-form"];
+  form.values = { email: "test@example.com", password: "password-is-long", passwordConfirm: "other-password", name: "학생" };
+  const calls = [];
+  const fetchMock = async (url, options) => {
+    calls.push({ url, options });
+    if (url === "/api/auth/me") {
+      return { ok: false, status: 401, json: async () => ({ error: "로그인이 필요합니다." }) };
+    }
+    if (url === "/api/auth/register") {
+      return { ok: true, status: 201, json: async () => ({ user: { id: 1, name: "학생", email: "test@example.com" } }) };
+    }
+    throw new Error("Unexpected API request: " + url);
+  };
+  const documentMock = { querySelector: selector => {
+    assert.ok(elements[selector], "Unknown selector: " + selector);
+    return elements[selector];
+  }};
+  const windowMock = {};
+  class MockFormData {
+    constructor(element) { this.values = element.values; }
+    get(key) { return this.values[key]; }
+  }
+  vm.runInNewContext(auth, { document: documentMock, window: windowMock, fetch: fetchMock, FormData: MockFormData, alert: () => {} });
+  let loggedIn = 0;
+  await windowMock.StudentAuth.initialize({ onLogin: async () => { loggedIn++; } });
+  events["#auth-switch-button:click"]();
+  assert.equal(elements["#register-password-confirm-field"].hidden, false);
+  assert.equal(elements["#auth-password-confirm"].required, true);
+  const submit = events["#auth-form:submit"];
+  await submit({ preventDefault() {}, currentTarget: form });
+  assert.equal(elements["#auth-error"].textContent, "비밀번호가 일치하지 않습니다.");
+  assert.equal(calls.filter(x => x.url === "/api/auth/register").length, 0);
+  assert.equal(elements["#auth-password-confirm"].focused, true);
+  form.values.passwordConfirm = form.values.password;
+  await submit({ preventDefault() {}, currentTarget: form });
+  assert.equal(calls.filter(x => x.url === "/api/auth/register").length, 1);
+  assert.equal(loggedIn, 1);
+  assert.equal(elements[".app-shell"].hidden, false);
+  assert.equal(elements["#auth-screen"].hidden, true);
+  events["#auth-switch-button:click"]();
+  assert.equal(elements["#register-password-confirm-field"].hidden, true);
+  assert.equal(elements["#auth-password-confirm"].required, false);
 });
