@@ -47,6 +47,7 @@ window.StudentAuth = (() => {
     document.querySelector("#auth-form").reset();
     errorElement().textContent = "";
     showApp();
+    if (callbacks.afterLogin) callbacks.afterLogin(user);
   }
   async function initialize(handlers) {
     callbacks = handlers;
