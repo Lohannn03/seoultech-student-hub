@@ -18,7 +18,7 @@
   <section class="auth-screen" id="auth-screen" aria-label="계정 로그인">
     <div class="auth-card">
       <div class="auth-brand"><span class="brand-mark">S</span><span><strong>Student Hub</strong><small>SEOULTECH</small></span></div>
-      <p class="eyebrow">YOUR CAMPUS, YOUR ACCOUNT</p>
+      <p class="eyebrow">서울과학기술대학교 학생 포털</p>
       <h1 id="auth-title">로그인</h1>
       <p class="auth-description">개인 계정으로 시간표, 과제 및 학습 기록을 관리하세요.</p>
       <form id="auth-form" class="auth-form">
@@ -31,13 +31,15 @@
         <label>비밀번호
           <input type="password" id="auth-password" name="password" autocomplete="current-password" minlength="10" maxlength="128" required placeholder="10자 이상" />
         </label>
+        <label id="register-password-confirm-field" hidden>비밀번호 확인
+          <input type="password" id="auth-password-confirm" name="passwordConfirm" autocomplete="new-password" minlength="10" maxlength="128" placeholder="비밀번호 다시 입력" />
+        </label>
         <p id="auth-error" class="auth-error" role="alert" aria-live="polite"></p>
         <button class="auth-submit" type="submit" id="auth-submit">로그인</button>
       </form>
       <p class="auth-switch"><span id="auth-switch-label">계정이 없으신가요?</span>
         <button type="button" id="auth-switch-button">회원가입</button>
       </p>
-      <p class="auth-footnote">이 기능은 Express 서버가 필요합니다. GitHub Pages의 정적 버전에서는 사용할 수 없습니다.</p>
     </div>
   </section>
   <div class="app-shell" hidden>
@@ -47,7 +49,7 @@
         <span class="brand-copy"><strong>Student Hub</strong><small>SEOULTECH</small></span>
       </a>
 
-      <div class="sidebar-label">WORKSPACE</div>
+      <div class="sidebar-label">학습 공간</div>
       <nav class="main-nav">
         <a class="nav-link active" href="#dashboard" aria-current="location"><span class="nav-icon">⌂</span><span>대시보드</span></a>
         <a class="nav-link" href="#timetable"><span class="nav-icon">▦</span><span>시간표 관리</span></a>
@@ -56,7 +58,7 @@
         <a class="nav-link" href="#notes"><span class="nav-icon">▤</span><span>강의 노트</span></a>
       </nav>
 
-      <div class="sidebar-label campus-label">CAMPUS</div>
+      <div class="sidebar-label campus-label">캠퍼스</div>
       <nav class="main-nav">
         <a class="nav-link" href="#campus"><span class="nav-icon">⌖</span><span>캠퍼스 정보</span></a>
       </nav>
@@ -64,7 +66,7 @@
       <div class="sidebar-bottom">
         <div class="sidebar-help">
           <span class="help-icon">✦</span>
-          <strong>Stay organized</strong>
+          <strong>오늘의 다짐</strong>
           <p>작은 계획이 더 나은 대학생활을 만듭니다.</p>
         </div>
       </div>
@@ -72,9 +74,9 @@
 
     <main class="main-content" id="dashboard">
       <header class="topbar">
-        <div class="breadcrumb">Workspace <span>/</span> <strong>Dashboard</strong></div>
+        <div class="breadcrumb">학습 공간 <span>/</span> <strong>대시보드</strong></div>
         <div class="topbar-right">
-          <span id="account-name" class="today-label">MY CAMPUS</span>
+          <span id="account-name" class="today-label">내 계정</span>
           <button id="logout-button" class="logout-button" type="button">로그아웃</button>
           <div class="top-avatar" id="account-avatar">ST</div>
         </div>
@@ -82,11 +84,11 @@
 
       <section class="welcome-section">
         <div>
-          <p class="eyebrow">YOUR CAMPUS, YOUR ROUTINE</p>
+          <p class="eyebrow">오늘의 캠퍼스 루틴</p>
           <h1>안녕하세요, <span id="welcome-username">학생</span>님 <span class="wave">✦</span></h1>
           <p class="welcome-description">오늘의 학업 일정과 할 일을 한눈에 확인해 보세요.</p>
         </div>
-        <div class="date-card"><span>ACADEMIC DASHBOARD</span><strong>My Student Life</strong></div>
+        <div class="date-card"><span>학업 요약</span><strong>나의 대학생활</strong></div>
       </section>
 
       <section class="stats-grid" aria-label="학습 요약">
@@ -115,8 +117,8 @@
       <section class="content-grid">
         <article class="panel timetable-panel" id="timetable">
           <div class="panel-heading">
-            <div><p class="eyebrow">CLASS SCHEDULE</p><h2>오늘의 시간표</h2></div>
-            <span class="panel-tag">THIS WEEK</span>
+            <div><p class="eyebrow">수업 일정</p><h2>오늘의 시간표</h2></div>
+            <span class="panel-tag">이번 주</span>
           </div>
           <form id="class-form" class="entry-form" autocomplete="off">
             <div class="form-row">
@@ -141,8 +143,8 @@
 
         <article class="panel assignments-panel" id="assignments">
           <div class="panel-heading">
-            <div><p class="eyebrow">TASK MANAGEMENT</p><h2>과제 및 마감일</h2></div>
-            <span class="panel-tag">THIS WEEK</span>
+            <div><p class="eyebrow">과제 관리</p><h2>과제 및 마감일</h2></div>
+            <span class="panel-tag">이번 주</span>
           </div>
           <form id="task-form" class="entry-form" autocomplete="off">
             <label>과제명 <input name="title" required maxlength="100" placeholder="예: JavaScript 과제"></label>
@@ -159,8 +161,8 @@
 
         <article class="panel study-panel" id="study">
           <div class="panel-heading">
-            <div><p class="eyebrow">STUDY TRACKER</p><h2>학습 기록</h2></div>
-            <span class="panel-tag">WEEKLY</span>
+            <div><p class="eyebrow">학습 관리</p><h2>학습 기록</h2></div>
+            <span class="panel-tag">주간 통계</span>
           </div>
           <form id="study-form" class="entry-form" autocomplete="off">
             <div class="form-row">
@@ -187,8 +189,8 @@
 
         <article class="panel resources-panel" id="notes">
           <div class="panel-heading">
-            <div><p class="eyebrow">MY RESOURCES</p><h2>강의 노트 및 자료</h2></div>
-            <span class="panel-tag">MY NOTES</span>
+            <div><p class="eyebrow">학습 자료</p><h2>강의 노트 및 자료</h2></div>
+            <span class="panel-tag">내 노트</span>
           </div>
           <form id="note-form" class="entry-form" autocomplete="off">
             <label>노트 제목
@@ -207,8 +209,8 @@
 
       <section class="bottom-grid">
         <article class="panel quick-panel" id="campus">
-          <div class="panel-heading"><div><p class="eyebrow">CAMPUS LIFE</p><h2>캠퍼스 정보</h2></div></div>
-          <p class="muted-copy">학교생활에 필요한 정보를 한곳에서 확인할 수 있도록 준비 중입니다.</p>
+          <div class="panel-heading"><div><p class="eyebrow">캠퍼스 생활</p><h2>캠퍼스 정보</h2></div></div>
+          <p class="muted-copy">학교 주요 공지, 학사 일정 및 서울 날씨 정보를 한곳에서 확인하세요.</p>
           <div class="campus-chips">
             <a href="https://www.seoultech.ac.kr/service/info/notice/" target="_blank" rel="noopener noreferrer">학교 공지</a>
             <a href="https://www.seoultech.ac.kr/life/sch/" target="_blank" rel="noopener noreferrer">학사 일정</a>
@@ -225,7 +227,7 @@
       <p id="storage-notice" class="storage-notice" role="status" aria-live="polite"></p>
       <footer class="page-footer">
         <span>© 2026 SeoulTech Student Hub</span>
-        <span>Built for a smarter campus life</span>
+        <span>더 스마트한 대학생활을 위한 학습 관리 플랫폼</span>
       </footer>
     </main>
   </div>
