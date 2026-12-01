@@ -9,6 +9,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const classes = [];
   const tasks = [];
   const sessions = [];
+  const notes = [];
   let nextId = 1;
   let saveQueue = Promise.resolve();
   let userEpoch = 0;
@@ -22,7 +23,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function saveState() {
     // Serialize writes to avoid older requests overwriting newer edits.
     const epoch = userEpoch;
-    const snapshot = JSON.stringify({ classes, tasks, sessions });
+    const snapshot = JSON.stringify({ classes, tasks, sessions, notes });
     saveQueue = saveQueue.catch(() => {}).then(async () => {
       if (epoch !== userEpoch) return;
       await StudentAuth.request("/api/data", { method: "PUT", body: snapshot });
@@ -38,6 +39,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const taskList = document.querySelector("#task-list");
   const classCount = document.querySelector("#class-count");
   const taskCount = document.querySelector("#task-count");
+  const noteForm = document.querySelector("#note-form");
+  const noteList = document.querySelector("#note-list");
+  const noteCount = document.querySelector("#note-count");
 
   const weekday = ["일", "월", "화", "수", "목", "금", "토"];
   const newId = () => nextId++;
@@ -62,12 +66,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function setActiveNavigation(id) {
     const selectedId = navSections.some(item => item.id === id) ? id : "dashboard";
+    // Clear stale classes first; exactly one link will be active afterwards.
     navLinks.forEach(link => {
-      const selected = link.getAttribute("href") === "#" + selectedId;
-      link.classList.toggle("active", selected);
-      if (selected) link.setAttribute("aria-current", "location");
-      else link.removeAttribute("aria-current");
+      link.classList.remove("active");
+      link.removeAttribute("aria-current");
     });
+    const activeLink = navLinks.find(link => link.getAttribute("href") === "#" + selectedId);
+    if (activeLink) {
+      activeLink.classList.add("active");
+      activeLink.setAttribute("aria-current", "location");
+    }
   }
 
   function lockNavigation() {
@@ -81,7 +89,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (window.scrollY < 70) return "dashboard";
     const page = document.documentElement;
     const atBottom = window.scrollY + window.innerHeight >= page.scrollHeight - 12;
-    if (atBottom) return "settings";
+    if (atBottom) return navSections.at(-1)?.id || "dashboard";
 
     const marker = window.scrollY + Math.min(220, window.innerHeight * 0.32);
     const reached = navSections.map(section => ({
@@ -123,7 +131,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function resetDashboardNavigation() {
     window.clearTimeout(navigationTimer);
     navigationLocked = false;
-    // A stale #settings URL must not reopen the bottom of the page on login.
+    // A stale anchor must not reopen the bottom of the page on login.
     if (window.location.hash) {
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
     }
@@ -184,6 +192,63 @@ document.addEventListener("DOMContentLoaded", () => {
       taskList.append(li);
     }
   }
+
+  function renderNotes() {
+    noteCount.textContent = String(notes.length);
+    noteList.replaceChildren();
+    if (!notes.length) return emptyList(noteList, "등록된 노트가 없습니다.");
+    for (const item of [...notes].reverse()) {
+      const li = make("li", "item-row note-row");
+      const detail = make("div", "item-detail");
+      detail.append(make("strong", "", item.title));
+      const trimmed = item.content.trim();
+      let link;
+      try {
+        const url = new URL(trimmed);
+        if (url.protocol === "https:" || url.protocol === "http:") link = url;
+      } catch {
+        // A short text note is not a URL.
+      }
+      if (link) {
+        const anchor = make("a", "note-content note-link", trimmed);
+        anchor.href = link.href;
+        anchor.target = "_blank";
+        anchor.rel = "noopener noreferrer";
+        detail.append(anchor);
+      } else {
+        detail.append(make("p", "note-content", item.content));
+      }
+      li.append(detail, actionButton("삭제", "delete-note", item.id));
+      noteList.append(li);
+    }
+  }
+
+  noteForm.addEventListener("submit", event => {
+    event.preventDefault();
+    const data = new FormData(noteForm);
+    const title = String(data.get("title") || "").trim();
+    const content = String(data.get("content") || "").trim();
+    const feedback = document.querySelector("#note-feedback");
+    if (!title || title.length > 100 || !content || content.length > 1000 || notes.length >= 200) {
+      feedback.textContent = "제목과 내용(최대 1,000자)을 확인해 주세요. 노트는 200개까지 등록할 수 있습니다.";
+      return;
+    }
+    notes.push({ id: newId(), title, content });
+    noteForm.reset();
+    feedback.textContent = "";
+    saveState();
+    renderNotes();
+  });
+
+  noteList.addEventListener("click", event => {
+    const button = event.target.closest("button[data-action='delete-note']");
+    if (!button) return;
+    const index = notes.findIndex(item => item.id === Number(button.dataset.id));
+    if (index < 0) return;
+    notes.splice(index, 1);
+    saveState();
+    renderNotes();
+  });
 
   classForm.addEventListener("submit", event => {
     event.preventDefault();
@@ -252,6 +317,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   renderClasses();
   renderTasks();
+  renderNotes();
 
   // Study records are persisted by the Express API for the logged-in student.
   const studyForm = document.querySelector("#study-form");
@@ -368,10 +434,12 @@ document.addEventListener("DOMContentLoaded", () => {
     classes.splice(0);
     tasks.splice(0);
     sessions.splice(0);
+    notes.splice(0);
     nextId = 1;
     renderClasses();
     renderTasks();
     renderStudies();
+    renderNotes();
     document.querySelector("#welcome-username").textContent = "학생";
     document.querySelector("#account-name").textContent = "MY CAMPUS";
     document.querySelector("#account-avatar").textContent = "ST";
@@ -383,7 +451,8 @@ document.addEventListener("DOMContentLoaded", () => {
     classes.splice(0, classes.length, ...(Array.isArray(data.classes) ? data.classes : []));
     tasks.splice(0, tasks.length, ...(Array.isArray(data.tasks) ? data.tasks : []));
     sessions.splice(0, sessions.length, ...(Array.isArray(data.sessions) ? data.sessions : []));
-    nextId = Math.max(0, ...[...classes, ...tasks, ...sessions].map(x => x.id)) + 1;
+    notes.splice(0, notes.length, ...(Array.isArray(data.notes) ? data.notes : []));
+    nextId = Math.max(0, ...[...classes, ...tasks, ...sessions, ...notes].map(x => x.id)) + 1;
     const displayName = typeof user.name === "string" && user.name.trim() ? user.name.trim() : "학생";
     document.querySelector("#welcome-username").textContent = displayName;
     document.querySelector("#account-name").textContent = displayName;
@@ -391,6 +460,7 @@ document.addEventListener("DOMContentLoaded", () => {
     renderClasses();
     renderTasks();
     renderStudies();
+    renderNotes();
   }
 
   StudentAuth.initialize({
