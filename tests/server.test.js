@@ -79,7 +79,8 @@ test("registration, login, logout, and account isolation", () => withServer(asyn
   const recordsA = {
     classes: [{ id: 1, subject: "웹프로그래밍", day: 2, start: "09:00", end: "11:00" }],
     tasks: [{ id: 2, subject: "웹프로그래밍", title: "과제 A", due: "2026-12-01", done: false }],
-    sessions: [{ id: 3, subject: "웹프로그래밍", date: "2026-11-30", minutes: 60 }]
+    sessions: [{ id: 3, subject: "웹프로그래밍", date: "2026-11-30", minutes: 60 }],
+    notes: [{ id: 4, title: "웹프로그래밍 6주차 정리", content: "https://www.notion.so/example" }]
   };
   assert.equal((await jsonRequest(base, "PUT", "/api/data", recordsA, cookieA)).response.status, 200);
   const studentB = await jsonRequest(base, "POST", "/api/auth/register", {
@@ -87,7 +88,12 @@ test("registration, login, logout, and account isolation", () => withServer(asyn
   });
   assert.equal(studentB.response.status, 201);
   assert.deepEqual((await jsonRequest(base, "GET", "/api/data", undefined, studentB.cookie)).data,
-    { classes: [], tasks: [], sessions: [] });
+    { classes: [], tasks: [], sessions: [], notes: [] });
+  assert.deepEqual((await jsonRequest(base, "GET", "/api/data", undefined, cookieA)).data, recordsA);
+
+  // Legacy clients omit notes when saving. Their writes must not delete new notes.
+  const legacySave = { classes: recordsA.classes, tasks: recordsA.tasks, sessions: recordsA.sessions };
+  assert.equal((await jsonRequest(base, "PUT", "/api/data", legacySave, cookieA)).response.status, 200);
   assert.deepEqual((await jsonRequest(base, "GET", "/api/data", undefined, cookieA)).data, recordsA);
 
   assert.equal((await jsonRequest(base, "POST", "/api/auth/logout", {}, cookieA)).response.status, 200);
@@ -113,9 +119,34 @@ test("rejects bad registration and invalid data", () => withServer(async base =>
     name: "Other", email: "STUDENT@example.com", password: "a-strong-password"
   })).response.status, 409);
   const invalidData = { classes: [], tasks: [{ id: 1, subject: "test", title: "bad", due: "nonsense", done: false }], sessions: [] };
+  const invalidNotes = { classes: [], tasks: [], sessions: [], notes: [{ id: 1, title: "unsafe", content: "" }] };
   assert.equal((await jsonRequest(base, "PUT", "/api/data", invalidData, a.cookie)).response.status, 400);
+  assert.equal((await jsonRequest(base, "PUT", "/api/data", invalidNotes, a.cookie)).response.status, 400);
   const malicious = await fetch(base + "/api/auth/logout", {
     method: "POST", headers: { "Origin": "https://malicious.example", Cookie: a.cookie, "Content-Type": "application/json" }, body: "{}"
   });
   assert.equal(malicious.status, 403);
 }));
+
+test("existing SQLite rows without notes load with an empty notes array", async () => {
+  const { createApp } = require("../server");
+  const app = createApp({ databasePath: ":memory:", cookieSecure: false });
+  await app.locals.database.ready;
+  const userId = await app.locals.database.createUser("Legacy", "legacy@example.com", "00".repeat(16), "00".repeat(64), Date.now());
+  await app.locals.database.writeData(userId, JSON.stringify({ classes: [], tasks: [], sessions: [] }), Date.now());
+  const server = app.listen(0, "127.0.0.1");
+  try {
+    await new Promise(resolve => server.once("listening", resolve));
+    const base = `http://127.0.0.1:${server.address().port}`;
+    const token = "12".repeat(32);
+    const { createHash } = require("node:crypto");
+    const hash = createHash("sha256").update(token).digest("hex");
+    await app.locals.database.createSession(hash, userId, Date.now() + 60000);
+    const result = await jsonRequest(base, "GET", "/api/data", undefined, "studenthub=" + token);
+    assert.equal(result.response.status, 200);
+    assert.deepEqual(result.data, { classes: [], tasks: [], sessions: [], notes: [] });
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+    await app.locals.database.close();
+  }
+});
