@@ -49,7 +49,7 @@
 
       <div class="sidebar-label">WORKSPACE</div>
       <nav class="main-nav">
-        <a class="nav-link active" href="#dashboard"><span class="nav-icon">⌂</span><span>대시보드</span></a>
+        <a class="nav-link active" href="#dashboard" aria-current="location"><span class="nav-icon">⌂</span><span>대시보드</span></a>
         <a class="nav-link" href="#timetable"><span class="nav-icon">▦</span><span>시간표 관리</span></a>
         <a class="nav-link" href="#assignments"><span class="nav-icon">☷</span><span>과제 관리</span></a>
         <a class="nav-link" href="#study"><span class="nav-icon">◷</span><span>학습 기록</span></a>
@@ -69,10 +69,6 @@
           <strong>Stay organized</strong>
           <p>작은 계획이 더 나은 대학생활을 만듭니다.</p>
         </div>
-        <div class="profile-mini">
-          <div class="avatar">ST</div>
-          <div><strong id="sidebar-username">SeoulTech Student</strong><small id="sidebar-email">개인 계정</small></div>
-        </div>
       </div>
     </aside>
 
@@ -89,7 +85,7 @@
       <section class="welcome-section">
         <div>
           <p class="eyebrow">YOUR CAMPUS, YOUR ROUTINE</p>
-          <h1>안녕하세요, 학생님 <span class="wave">✦</span></h1>
+          <h1>안녕하세요, <span id="welcome-username">학생</span>님 <span class="wave">✦</span></h1>
           <p class="welcome-description">오늘의 학업 일정과 할 일을 한눈에 확인해 보세요.</p>
         </div>
         <div class="date-card"><span>ACADEMIC DASHBOARD</span><strong>My Student Life</strong></div>
@@ -122,7 +118,7 @@
         <article class="panel timetable-panel" id="timetable">
           <div class="panel-heading">
             <div><p class="eyebrow">CLASS SCHEDULE</p><h2>오늘의 시간표</h2></div>
-            <span class="panel-tag">WEEK 4</span>
+            <span class="panel-tag">THIS WEEK</span>
           </div>
           <form id="class-form" class="entry-form" autocomplete="off">
             <div class="form-row">
@@ -148,7 +144,7 @@
         <article class="panel assignments-panel" id="assignments">
           <div class="panel-heading">
             <div><p class="eyebrow">TASK MANAGEMENT</p><h2>과제 및 마감일</h2></div>
-            <span class="panel-tag">WEEK 4</span>
+            <span class="panel-tag">THIS WEEK</span>
           </div>
           <form id="task-form" class="entry-form" autocomplete="off">
             <label>과제명 <input name="title" required maxlength="100" placeholder="예: JavaScript 과제"></label>
@@ -215,20 +211,19 @@
           </div>
         </article>
         <article class="panel project-panel" id="analytics">
-          <div class="panel-heading"><div><p class="eyebrow">PROJECT OVERVIEW</p><h2>Student Hub</h2></div><span class="status-pill">DEVELOPING</span></div>
+          <div class="panel-heading"><div><p class="eyebrow">PROJECT OVERVIEW</p><h2>Student Hub</h2></div><span class="status-pill">ACTIVE</span></div>
           <p>서울과학기술대학교 학생들을 위한 스마트 대학생활 통합 관리 플랫폼</p>
-          <div class="project-progress"><span></span></div>
-          <small class="muted-copy">프로젝트 기능을 단계별로 개발하고 있습니다.</small>
+          <small class="muted-copy">계정별 시간표·과제·학습 기록을 서버에 저장하고 다시 불러옵니다.</small>
         </article>
       </section>
 
       <section id="settings" class="settings-note" aria-label="설정 안내">
-        <strong>설정</strong> · 계정 및 데이터 관리 기능은 이후 개발 단계에서 구현할 예정입니다.
+        <strong>설정</strong> · 로그인한 계정의 학습 데이터는 서버 데이터베이스에 저장되며 다시 불러올 수 있습니다.
       </section>
       <p id="storage-notice" class="storage-notice" role="status" aria-live="polite"></p>
       <footer class="page-footer">
         <span>© 2026 SeoulTech Student Hub</span>
-        <span>Built for a smarter campus life.</span>
+        <span>v1.0 · ACTIVE · 계정별 데이터 저장 지원</span>
       </footer>
     </main>
   </div>
