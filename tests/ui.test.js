@@ -206,8 +206,8 @@ test("signup mismatch never reaches the server; matching passwords can register"
     if (url === "/api/auth/me") {
       return { ok: false, status: 401, json: async () => ({ error: "로그인이 필요합니다." }) };
     }
-    if (url === "/api/auth/register") {
-      return { ok: true, status: 201, json: async () => ({ user: { id: 1, name: "학생", email: "test@example.com" } }) };
+    if (url === "/api/auth/register" || url === "/api/auth/login") {
+      return { ok: true, status: 200, json: async () => ({ user: { id: 1, name: "학생", email: "test@example.com" } }) };
     }
     throw new Error("Unexpected API request: " + url);
   };
@@ -240,4 +240,8 @@ test("signup mismatch never reaches the server; matching passwords can register"
   events["#auth-switch-button:click"]();
   assert.equal(elements["#register-password-confirm-field"].hidden, true);
   assert.equal(elements["#auth-password-confirm"].required, false);
+  form.values.passwordConfirm = "different-password";
+  await submit({ preventDefault() {}, currentTarget: form });
+  assert.equal(calls.filter(x => x.url === "/api/auth/login").length, 1);
+  assert.equal(loggedIn, 2);
 });
