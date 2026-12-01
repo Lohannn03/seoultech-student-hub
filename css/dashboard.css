@@ -77,3 +77,84 @@
 
 /* Readable placeholders on bright screens and projectors. */
 .entry-form input::placeholder, .entry-form textarea::placeholder { color: var(--color-muted-soft); opacity: 1; }
+
+/* Task deadlines: completed tasks keep their usual styling without urgency badges. */
+.task-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.task-title-row strong { display: inline; }
+.deadline-badge {
+  display: inline-flex; align-items: center; flex: 0 0 auto;
+  padding: 2px 8px; border-radius: 999px;
+  font-size: 10px; font-weight: 750; line-height: 1.6; white-space: nowrap;
+}
+.deadline-overdue, .deadline-today { color: #a62539; background: #fff0f1; border: 1px solid #f4c5ce; }
+.deadline-soon { color: #9b4c08; background: #fff2df; border: 1px solid #f5d3a3; }
+.deadline-upcoming { color: #47617c; background: #edf3fa; border: 1px solid #d8e4f1; }
+
+/* Focus study timer */
+.focus-timer {
+  margin-top: 17px; padding: 18px;
+  border: 1px solid #e1e2f7; border-radius: 13px;
+  background: linear-gradient(135deg, #f9f8ff 0%, #f7fbff 100%);
+}
+.focus-heading { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+.focus-heading h3 { font-size: 13px; font-weight: 750; color: var(--color-text); }
+.focus-heading p { margin-top: 4px; font-size: 11px; color: var(--color-muted); }
+.focus-heading-icon { display: grid; place-items: center; min-width: 34px; height: 34px; border-radius: 10px; background: #ebe8ff; font-size: 17px; }
+.focus-form { padding: 13px 0 0; }
+.focus-duration-field { display: grid; gap: 9px; }
+.focus-label { color: var(--color-muted); font-size: 11px; font-weight: 650; }
+.focus-presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.focus-preset {
+  min-width: 60px; min-height: 34px; padding: 7px 12px;
+  border: 1px solid #d8dcef; border-radius: 9px; background: #fff;
+  color: #526071; font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.focus-preset:hover, .focus-preset:focus-visible { border-color: #766bea; }
+.focus-preset.is-selected { color: #5147c8; background: #edebff; border-color: #b8b0f5; }
+.focus-custom-label { max-width: 220px; }
+.focus-active { padding-top: 15px; }
+.focus-status { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; font-size: 12px; color: #18633e; font-weight: 750; overflow-wrap: anywhere; }
+.focus-status-dot { display: inline-block; flex: 0 0 auto; width: 9px; height: 9px; border-radius: 50%; background: #26a56e; box-shadow: 0 0 0 0 rgba(38,165,110,.35); animation: focus-pulse 1.6s infinite; }
+.focus-active.is-paused .focus-status { color: var(--color-muted); }
+.focus-active.is-paused .focus-status-dot { background: #94a3b8; animation: none; }
+.focus-clock { margin: 14px 0 16px; font-size: clamp(38px, 5vw, 52px); font-weight: 800; letter-spacing: 1.5px; line-height: 1.2; color: #332b78; font-variant-numeric: tabular-nums; text-align: center; }
+.focus-progress-track { width: 100%; height: 9px; overflow: hidden; border-radius: 999px; background: #e4e7f3; }
+.focus-progress-fill { height: 100%; width: 0%; border-radius: inherit; background: linear-gradient(90deg, #675bdd, #38bfa0); transition: width .2s linear; }
+.focus-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.focus-control { padding: 9px 12px; border: 1px solid #d8dcef; border-radius: 9px; background: #fff; color: #455468; font-size: 11px; font-weight: 700; cursor: pointer; }
+.focus-control:hover { background: #edf0fb; }
+.focus-cancel { color: #a3344c; }
+.focus-feedback { margin: 0; }
+.study-entry-heading { margin-top: 19px; padding-bottom: 3px; font-size: 11px; font-weight: 750; color: var(--color-muted); }
+
+/* Fixed controls remain visible while the student scrolls to other panels. */
+.focus-mini-timer {
+  position: fixed; right: 22px; bottom: 20px; z-index: 20;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: min(390px, calc(100vw - 32px)); min-width: 0;
+  padding: 12px 14px; border: 1px solid #c8c5f1; border-radius: 15px;
+  background: rgba(255,255,255,.98); box-shadow: 0 12px 38px rgba(30,36,70,.18);
+}
+.focus-mini-info { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 3px; }
+.focus-mini-info strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 11px; color: #4c429f; }
+.focus-mini-clock { font-size: 22px; line-height: 1.2; color: #251e6d; font-weight: 800; font-variant-numeric: tabular-nums; }
+.focus-mini-controls { display: flex; align-items: center; gap: 6px; }
+.focus-mini-controls button { min-height: 33px; padding: 7px 9px; border-radius: 8px; border: 1px solid #d8dcef; background: #f5f4ff; color: #5045c4; font-size: 10px; font-weight: 750; cursor: pointer; }
+.focus-mini-controls button:last-child { background: #6257d9; border-color: #6257d9; color: #fff; }
+.focus-mini-timer.is-paused .focus-mini-clock { color: #64748b; }
+@keyframes focus-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(38,165,110,.35); }
+  65% { box-shadow: 0 0 0 7px rgba(38,165,110,0); }
+  100% { box-shadow: 0 0 0 0 rgba(38,165,110,0); }
+}
+@media (max-width: 560px) {
+  .focus-timer { padding: 14px; }
+  .focus-actions { gap: 6px; }
+  .focus-mini-timer { right: 12px; bottom: 12px; padding: 10px; gap: 8px; }
+  .focus-mini-clock { font-size: 19px; }
+  .focus-mini-controls button { padding: 6px 7px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .focus-status-dot { animation: none; }
+  .focus-progress-fill { transition: none; }
+}
