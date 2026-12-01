@@ -529,13 +529,13 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
     const clock = formatCountdown(remaining);
-    const percent = Math.min(100, Math.max(0, Math.round(
+    const percent = Math.min(100, Math.max(0,
       (focusTimer.durationMs - remaining) / focusTimer.durationMs * 100
-    )));
+    ));
     document.querySelector("#focus-clock").textContent = clock;
     document.querySelector("#focus-mini-clock").textContent = clock;
-    document.querySelector("#focus-progress-fill").style.width = percent + "%";
-    document.querySelector("#focus-progress").setAttribute("aria-valuenow", String(percent));
+    document.querySelector("#focus-progress-fill").style.width = percent.toFixed(3) + "%";
+    document.querySelector("#focus-progress").setAttribute("aria-valuenow", String(Math.round(percent)));
     document.querySelector("#focus-subject").textContent = focusTimer.subject;
     document.querySelector("#focus-mini-subject").textContent = focusTimer.subject;
     document.querySelector("#focus-state-label").textContent =
