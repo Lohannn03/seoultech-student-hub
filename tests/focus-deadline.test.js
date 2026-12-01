@@ -44,10 +44,10 @@ test("timer UI has presets, running controls, progress, mini controls and sound-
     "focus-mini-toggle", "focus-mini-finish", "focus-duration"
   ]) assert.ok(html.includes('id="' + id + '"'), "Missing " + id);
   for (const count of [25, 45, 60]) assert.ok(html.includes('data-focus-minutes="' + count + '"'));
-  assert.match(css, /\\.focus-mini-timer\\s*\\{[^}]*position: fixed/);
+  assert.match(css, /\.focus-mini-timer\s*\{[^}]*position: fixed/);
   assert.match(css, /@keyframes focus-pulse/);
-  assert.match(app, /window\\.AudioContext \\|\\| window\\.webkitAudioContext/);
-  assert.match(app, /Date\\.now\\(\\) \\+ durationMs/);
+  assert.match(app, /window\.AudioContext \|\| window\.webkitAudioContext/);
+  assert.match(app, /Date\.now\(\) \+ durationMs/);
 });
 
 test("D-Day computes calendar days and correct urgency labels", () => {
@@ -61,7 +61,7 @@ test("D-Day computes calendar days and correct urgency labels", () => {
     return node;
   };
   const work = new Function("tasks", "taskCount", "taskList", "make", "emptyList", "actionButton", "formatDue",
-    src + "\\nreturn { daysUntilDue, makeDeadlineBadge, renderTasks };")(
+    src + "\nreturn { daysUntilDue, makeDeadlineBadge, renderTasks };")(
     tasks, count, list, make, () => {}, (label, action, id) => make("button", action, String(id)),
     date => date
   );
@@ -101,7 +101,7 @@ test("unfinished assignments are sorted by earliest deadline and only they recei
     return item;
   };
   const work = new Function("tasks", "taskCount", "taskList", "make", "emptyList", "actionButton", "formatDue",
-    src + "\\nreturn { renderTasks };")(
+    src + "\nreturn { renderTasks };")(
     tasks, fakeNode(), list, make, () => {}, (label, action, id) => make("button", action, String(id)),
     date => date
   );
@@ -170,7 +170,7 @@ test("focus timer pauses, resumes, saves rounded minutes, cancels and auto-finis
   };
   const controls = new Function("document", "window", "FormData", "Date", "sessions",
     "newId", "localDateString", "renderStudies", "saveState", "renderTasks",
-    src + "\\nreturn { resetFocusTimer, renderFocusTimer, formatCountdown };")(
+    src + "\nreturn { resetFocusTimer, renderFocusTimer, formatCountdown };")(
     doc, win, MockFormData, FakeDate, sessions, () => nextId++,
     () => "2026-12-01", () => { renderCalls++; }, () => { saves++; },
     () => {}
@@ -190,7 +190,7 @@ test("focus timer pauses, resumes, saves rounded minutes, cancels and auto-finis
   assert.equal(nodes["#focus-active"].hidden, false);
   assert.equal(nodes["#focus-mini-timer"].hidden, false);
   assert.equal(nodes["#focus-clock"].textContent, "02:00");
-  assert.match(doc.title, /^\\(02:00\\)/);
+  assert.match(doc.title, /^\(02:00\)/);
   time += 20000;
   timerCallback();
   assert.equal(nodes["#focus-clock"].textContent, "01:40");
