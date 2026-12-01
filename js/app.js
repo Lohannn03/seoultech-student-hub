@@ -171,18 +171,36 @@ document.addEventListener("DOMContentLoaded", () => {
     const [year, month, day] = value.split("-");
     return year + "." + month + "." + day;
   }
+  // Compare calendar dates in the student's local timezone (not UTC timestamps).
+  // Date.UTC keeps the day difference correct across daylight-saving transitions.
+  function daysUntilDue(due, today = new Date()) {
+    const [y, m, d] = due.split("-").map(Number);
+    const deadlineDay = Date.UTC(y, m - 1, d);
+    const todayDay = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+    return Math.round((deadlineDay - todayDay) / 86400000);
+  }
+  function makeDeadlineBadge(due) {
+    const days = daysUntilDue(due);
+    const type = days < 0 ? "overdue" : days === 0 ? "today" : days <= 3 ? "soon" : "upcoming";
+    const label = days < 0 ? "기한 초과" : days === 0 ? "오늘 마감" : "D-" + days;
+    const badge = make("span", "deadline-badge deadline-" + type, label);
+    badge.title = "제출 마감일: " + formatDue(due);
+    return badge;
+  }
   function renderTasks() {
     taskCount.textContent = String(tasks.filter(item => !item.done).length);
     taskList.replaceChildren();
     if (!tasks.length) return emptyList(taskList, "등록된 과제가 없습니다.");
-    const sorted = [...tasks].sort((a, b) => Number(a.done) - Number(b.done) || a.due.localeCompare(b.due));
+    const sorted = [...tasks].sort((a, b) =>
+      Number(a.done) - Number(b.done) || a.due.localeCompare(b.due) || a.id - b.id
+    );
     for (const item of sorted) {
       const li = make("li", "item-row" + (item.done ? " item-done" : ""));
       const detail = make("div", "item-detail");
-      detail.append(
-        make("strong", "", item.title),
-        make("small", "", item.subject + " · 마감 " + formatDue(item.due))
-      );
+      const title = make("div", "task-title-row");
+      title.append(make("strong", "", item.title));
+      if (!item.done) title.append(makeDeadlineBadge(item.due));
+      detail.append(title, make("small", "", item.subject + " · 마감 " + formatDue(item.due)));
       const actions = make("div", "item-actions");
       actions.append(
         actionButton(item.done ? "취소" : "완료", "toggle-task", item.id),
@@ -192,6 +210,18 @@ document.addEventListener("DOMContentLoaded", () => {
       taskList.append(li);
     }
   }
+
+  // Refresh D-Day labels when the tab is reopened or the local date changes.
+  function scheduleDeadlineRefresh() {
+    const now = new Date();
+    const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const delay = Math.max(1000, nextMidnight.getTime() - now.getTime() + 250);
+    window.setTimeout(() => {
+      renderTasks();
+      scheduleDeadlineRefresh();
+    }, delay);
+  }
+  scheduleDeadlineRefresh();
 
   function renderNotes() {
     noteCount.textContent = String(notes.length);
