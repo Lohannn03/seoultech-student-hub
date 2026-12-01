@@ -74,3 +74,75 @@ test("readable secondary colors and placeholders are configured", () => {
   assert.match(dashboard, /\.entry-form input::placeholder/);
   assert.match(dashboard, /\.stat-card p \{[^}]*var\(--color-muted\)/);
 });
+
+test("sidebar has exactly one active link on click, scroll and return to dashboard", () => {
+  const start = app.indexOf("  // Keep the sidebar selection");
+  const end = app.indexOf("  function emptyList(", start);
+  assert.ok(start >= 0 && end > start);
+  const ids = ["dashboard", "timetable", "assignments", "study", "notes", "campus"];
+  const tops = { dashboard: 0, timetable: 500, assignments: 500, study: 1200, notes: 1200, campus: 1600 };
+  const scheduled = [];
+
+  const links = ids.map(id => {
+    const classes = new Set(id === "dashboard" ? ["nav-link", "active"] : ["nav-link"]);
+    const attributes = { href: "#" + id };
+    return {
+      id,
+      classList: {
+        add: value => classes.add(value),
+        remove: value => classes.delete(value),
+        contains: value => classes.has(value)
+      },
+      getAttribute: name => attributes[name] || null,
+      setAttribute: (name, value) => { attributes[name] = value; },
+      removeAttribute: name => { delete attributes[name]; },
+      addEventListener(name, cb) { this[name] = cb; }
+    };
+  });
+
+  const mockWindow = {
+    scrollY: 0,
+    innerHeight: 800,
+    location: { hash: "#settings", pathname: "/", search: "" },
+    history: { replaceState() { mockWindow.location.hash = ""; } },
+    clearTimeout() {},
+    setTimeout(callback) { scheduled.push(callback); return scheduled.length; },
+    scrollTo({ top }) { mockWindow.scrollY = top; },
+    requestAnimationFrame(callback) { callback(); },
+    addEventListener(name, callback) { this[name] = callback; }
+  };
+  const mockDocument = {
+    documentElement: { scrollHeight: 2700 },
+    querySelectorAll: selector => selector === ".main-nav .nav-link" ? links : [],
+    getElementById: id => tops[id] === undefined ? null : {
+      getBoundingClientRect: () => ({ top: tops[id] - mockWindow.scrollY })
+    }
+  };
+  const nav = new Function("document", "window", app.slice(start, end) +
+    "\nreturn { resetDashboardNavigation };\n")(mockDocument, mockWindow);
+  const selected = () => links.filter(link => link.classList.contains("active")).map(link => link.id);
+  const expectSingle = id => assert.deepEqual(selected(), [id]);
+
+  expectSingle("dashboard");
+  nav.resetDashboardNavigation();
+  expectSingle("dashboard");
+  assert.equal(mockWindow.location.hash, "");
+
+  mockWindow.scrollY = 650;
+  mockWindow.scroll();
+  expectSingle("timetable");
+
+  links.find(link => link.id === "assignments").click();
+  expectSingle("assignments");
+  for (const callback of scheduled.splice(0)) callback();
+  mockWindow.scroll();
+  expectSingle("assignments");
+
+  mockWindow.scrollY = 2000;
+  mockWindow.scroll();
+  expectSingle("campus");
+
+  mockWindow.scrollY = 0;
+  mockWindow.scroll();
+  expectSingle("dashboard");
+});
