@@ -54,13 +54,11 @@
         <a class="nav-link" href="#assignments"><span class="nav-icon">☷</span><span>과제 관리</span></a>
         <a class="nav-link" href="#study"><span class="nav-icon">◷</span><span>학습 기록</span></a>
         <a class="nav-link" href="#notes"><span class="nav-icon">▤</span><span>강의 노트</span></a>
-        <a class="nav-link" href="#analytics"><span class="nav-icon">▥</span><span>학습 분석</span></a>
       </nav>
 
       <div class="sidebar-label campus-label">CAMPUS</div>
       <nav class="main-nav">
         <a class="nav-link" href="#campus"><span class="nav-icon">⌖</span><span>캠퍼스 정보</span></a>
-        <a class="nav-link" href="#settings"><span class="nav-icon">⚙</span><span>설정</span></a>
       </nav>
 
       <div class="sidebar-bottom">
@@ -109,7 +107,7 @@
         </article>
         <article class="stat-card">
           <div class="stat-top"><span>정리한 학습 자료</span><span class="stat-icon green">▤</span></div>
-          <strong class="stat-number">--<small> 개</small></strong>
+          <strong class="stat-number"><span id="note-count">0</span><small> 개</small></strong>
           <p>노트와 자료를 모아 관리할 수 있습니다.</p>
         </article>
       </section>
@@ -190,12 +188,20 @@
         <article class="panel resources-panel" id="notes">
           <div class="panel-heading">
             <div><p class="eyebrow">MY RESOURCES</p><h2>강의 노트 및 자료</h2></div>
-            <a class="text-link" href="#notes">전체 보기 <span>→</span></a>
+            <span class="panel-tag">MY NOTES</span>
           </div>
-          <div class="resource-empty">
-            <span class="resource-icon">▤</span>
-            <div><strong>학습 자료를 체계적으로 정리하세요.</strong><p>강의 노트와 참고 자료를 과목별로 관리할 수 있습니다.</p></div>
-          </div>
+          <form id="note-form" class="entry-form" autocomplete="off">
+            <label>노트 제목
+              <input name="title" required maxlength="100" placeholder="예: 웹프로그래밍 6주차 정리">
+            </label>
+            <label>내용 또는 자료 링크
+              <textarea name="content" required maxlength="1000" rows="3" placeholder="노션/구글 드라이브 링크 또는 핵심 요약"></textarea>
+            </label>
+            <button class="primary-button" type="submit">+ 노트 추가</button>
+            <p id="note-feedback" class="form-feedback" role="status" aria-live="polite"></p>
+          </form>
+          <h3 class="list-heading">내 노트</h3>
+          <ul id="note-list" class="item-list"><li class="list-empty">등록된 노트가 없습니다.</li></ul>
         </article>
       </section>
 
@@ -203,27 +209,23 @@
         <article class="panel quick-panel" id="campus">
           <div class="panel-heading"><div><p class="eyebrow">CAMPUS LIFE</p><h2>캠퍼스 정보</h2></div></div>
           <p class="muted-copy">학교생활에 필요한 정보를 한곳에서 확인할 수 있도록 준비 중입니다.</p>
-          <div class="campus-chips"><span>학교 공지</span><span>학사 일정</span><span>캠퍼스 안내</span></div>
+          <div class="campus-chips">
+            <a href="https://www.seoultech.ac.kr/service/info/notice/" target="_blank" rel="noopener noreferrer">학교 공지</a>
+            <a href="https://www.seoultech.ac.kr/life/sch/" target="_blank" rel="noopener noreferrer">학사 일정</a>
+            <a href="https://www.seoultech.ac.kr/intro/map/" target="_blank" rel="noopener noreferrer">캠퍼스 안내</a>
+          </div>
           <div class="weather-widget" aria-live="polite">
             <div><strong>서울 현재 날씨</strong><small>Open-Meteo 공개 API · 서울 기준</small></div>
             <div class="weather-data"><strong id="weather-value">조회 중...</strong><span id="weather-description">실시간 정보를 불러오고 있습니다.</span></div>
             <button type="button" class="action-button" id="weather-refresh">날씨 새로고침</button>
           </div>
         </article>
-        <article class="panel project-panel" id="analytics">
-          <div class="panel-heading"><div><p class="eyebrow">PROJECT OVERVIEW</p><h2>Student Hub</h2></div><span class="status-pill">ACTIVE</span></div>
-          <p>서울과학기술대학교 학생들을 위한 스마트 대학생활 통합 관리 플랫폼</p>
-          <small class="muted-copy">계정별 시간표·과제·학습 기록을 서버에 저장하고 다시 불러옵니다.</small>
-        </article>
       </section>
 
-      <section id="settings" class="settings-note" aria-label="설정 안내">
-        <strong>설정</strong> · 로그인한 계정의 학습 데이터는 서버 데이터베이스에 저장되며 다시 불러올 수 있습니다.
-      </section>
       <p id="storage-notice" class="storage-notice" role="status" aria-live="polite"></p>
       <footer class="page-footer">
         <span>© 2026 SeoulTech Student Hub</span>
-        <span>v1.0 · ACTIVE · 계정별 데이터 저장 지원</span>
+        <span>Built for a smarter campus life</span>
       </footer>
     </main>
   </div>
