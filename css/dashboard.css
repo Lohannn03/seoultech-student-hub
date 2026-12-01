@@ -24,24 +24,17 @@
 .week-bars div { display: flex; height: 100%; flex-direction: column; align-items: center; justify-content: end; gap: 5px; }
 .week-bars span { width: 100%; max-width: 19px; height: 8px; border-radius: 5px 5px 2px 2px; background: #eeecff; }
 .week-bars small { color: var(--color-muted-soft); font-size: 8px; }
-.resource-empty { display: flex; align-items: center; gap: 13px; padding: 25px 3px 12px; }
-.resource-icon { display: grid; width: 42px; height: 42px; flex: 0 0 auto; place-items: center; border-radius: 13px; color: #4f91d5; background: #eaf5ff; font-size: 20px; }
-.resource-empty strong { font-size: 10px; }
-.resource-empty p { margin-top: 4px; color: var(--color-muted-soft); font-size: 9px; }
-.quick-panel, .project-panel { min-height: 145px; }
-.quick-panel > .muted-copy, .project-panel > p { margin-top: 15px; color: var(--color-muted-soft); font-size: 10px; }
+.quick-panel { min-height: 145px; }
+.quick-panel > .muted-copy { margin-top: 15px; color: var(--color-muted-soft); font-size: 10px; }
 .campus-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 13px; }
-.campus-chips span { padding: 5px 9px; border-radius: 7px; color: var(--color-muted); background: #f5f6fa; font-size: 9px; }
-.project-panel > p { max-width: 420px; }
-.project-progress { height: 5px; margin-top: 15px; overflow: hidden; border-radius: 9px; background: #f0f0f6; }
-.project-progress span { display: block; width: 25%; height: 100%; border-radius: inherit; background: #766bea; }
-.project-panel .muted-copy { display: block; margin-top: 7px; font-size: 9px; }
+.campus-chips a { display: inline-flex; align-items: center; min-height: 30px; padding: 5px 10px; border: 1px solid #e3e7f0; border-radius: 7px; color: #42526a; background: #f5f6fa; font-size: 10px; font-weight: 650; text-decoration: none; }
+.campus-chips a:hover, .campus-chips a:focus-visible { color: var(--color-primary); border-color: #ccc7ff; background: var(--color-primary-soft); }
 
 /* Week 3: DOM-driven timetable and assignment forms */
 .entry-form { display: grid; gap: 11px; padding: 18px 0 14px; }
 .entry-form label { display: grid; min-width: 0; gap: 5px; color: var(--color-muted); font-size: 10px; font-weight: 650; }
-.entry-form input, .entry-form select { width: 100%; min-width: 0; height: 37px; padding: 8px 10px; border: 1px solid #e0e3ec; border-radius: 8px; outline-offset: 2px; color: var(--color-text); background: #fff; font: inherit; font-size: 11px; }
-.entry-form input:focus, .entry-form select:focus { border-color: #6257d9; outline: 2px solid #efedff; }
+.entry-form input, .entry-form select, .entry-form textarea { width: 100%; min-width: 0; height: 37px; padding: 8px 10px; border: 1px solid #e0e3ec; border-radius: 8px; outline-offset: 2px; color: var(--color-text); background: #fff; font: inherit; font-size: 11px; }
+.entry-form input:focus, .entry-form select:focus, .entry-form textarea:focus { border-color: #6257d9; outline: 2px solid #efedff; }
 .form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .primary-button { justify-self: start; padding: 9px 14px; border: 0; border-radius: 9px; color: white; background: #6257d9; font-size: 11px; font-weight: 700; }
 .primary-button:hover { background: #4d43c4; }
@@ -57,8 +50,6 @@
 .action-button:hover { background: #efedff; }
 .item-done .item-detail strong { text-decoration: line-through; color: var(--color-muted-soft); }
 .list-empty { padding: 17px 8px; color: var(--color-muted-soft); font-size: 10px; text-align: center; }
-.settings-note { margin-top: 15px; padding: 13px 18px; border-radius: 11px; color: var(--color-muted); background: #edeff7; font-size: 10px; }
-.settings-note strong { color: #555c75; }
 @media (max-width: 560px) {
   .form-row { grid-template-columns: 1fr; }
   .item-row { align-items: flex-start; }
@@ -76,5 +67,13 @@
 .storage-notice { margin-top: 10px; color: #a12d3e; font-size: 11px; }
 #week-bars span { transition: height .2s; }
 
+/* Notes: text or a safe external link. */
+.entry-form textarea { height: auto; min-height: 76px; resize: vertical; line-height: 1.5; }
+.note-row { align-items: flex-start; }
+.note-row .action-button { flex-shrink: 0; }
+.note-content { margin: 6px 0 0; color: var(--color-muted); font-size: 11px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.note-link { display: inline-block; color: var(--color-primary); text-decoration: underline; }
+.note-link:hover { color: #4d43c4; }
+
 /* Readable placeholders on bright screens and projectors. */
-.entry-form input::placeholder { color: var(--color-muted-soft); opacity: 1; }
+.entry-form input::placeholder, .entry-form textarea::placeholder { color: var(--color-muted-soft); opacity: 1; }
