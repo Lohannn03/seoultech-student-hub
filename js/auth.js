@@ -39,6 +39,11 @@ window.StudentAuth = (() => {
     document.querySelector("#auth-switch-button").textContent = registering ? "로그인" : "회원가입";
     document.querySelector("#register-name-field").hidden = !registering;
     document.querySelector("#auth-name").required = registering;
+    const confirmField = document.querySelector("#register-password-confirm-field");
+    const confirmInput = document.querySelector("#auth-password-confirm");
+    confirmField.hidden = !registering;
+    confirmInput.required = registering;
+    confirmInput.value = "";
     document.querySelector("#auth-password").autocomplete = registering ? "new-password" : "current-password";
     errorElement().textContent = "";
   }
@@ -63,7 +68,15 @@ window.StudentAuth = (() => {
         email: String(info.get("email") || "").trim(),
         password: String(info.get("password") || "")
       };
-      if (mode === "register") payload.name = String(info.get("name") || "").trim();
+      if (mode === "register") {
+        payload.name = String(info.get("name") || "").trim();
+        const confirmation = String(info.get("passwordConfirm") || "");
+        if (payload.password !== confirmation) {
+          errorElement().textContent = "비밀번호가 일치하지 않습니다.";
+          document.querySelector("#auth-password-confirm").focus();
+          return;
+        }
+      }
       button.disabled = true;
       errorElement().textContent = "";
       try {
