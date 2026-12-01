@@ -441,7 +441,7 @@ document.addEventListener("DOMContentLoaded", () => {
     renderStudies();
     renderNotes();
     document.querySelector("#welcome-username").textContent = "학생";
-    document.querySelector("#account-name").textContent = "MY CAMPUS";
+    document.querySelector("#account-name").textContent = "내 계정";
     document.querySelector("#account-avatar").textContent = "ST";
     resetDashboardNavigation();
   }
