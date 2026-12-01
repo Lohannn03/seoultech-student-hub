@@ -31,12 +31,36 @@ test("sidebar has no duplicate account card and returns to dashboard", () => {
   assert.doesNotMatch(components, /\.profile-mini/);
 });
 
-test("dashboard labels and settings reflect implemented account storage", () => {
+test("dashboard has full-width campus, live notes and clean footer", () => {
   assert.equal((html.match(/>THIS WEEK<\/span>/g) || []).length, 2);
-  assert.match(html, /class="status-pill">ACTIVE<\/span>/);
-  assert.doesNotMatch(html, /DEVELOPING|WEEK 4|계정 및 데이터 관리 기능은 이후 개발 단계/);
-  assert.match(html, /계정별 시간표·과제·학습 기록/);
-  assert.match(html, /v1\.0 · ACTIVE/);
+  assert.doesNotMatch(html, /PROJECT OVERVIEW|DEVELOPING|WEEK 4|settings-note/);
+  assert.match(html, /id="note-form"/);
+  assert.match(html, /id="note-list"/);
+  assert.match(html, /id="note-count">0<\/span>/);
+  assert.match(html, /Built for a smarter campus life/);
+  assert.doesNotMatch(html, /v1\.0 · ACTIVE/);
+  const layout = source("css/layout.css");
+  assert.match(layout, /\.bottom-grid\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
+  assert.match(app, /function renderNotes\(/);
+  assert.match(app, /classes, tasks, sessions, notes/);
+});
+
+test("campus shortcuts open official links securely", () => {
+  for (const url of [
+    "https://www.seoultech.ac.kr/service/info/notice/",
+    "https://www.seoultech.ac.kr/life/sch/",
+    "https://www.seoultech.ac.kr/intro/map/"
+  ]) {
+    assert.ok(html.includes(`href="${url}" target="_blank" rel="noopener noreferrer"`));
+  }
+});
+
+test("sidebar uses one active item and non-active hover does not look selected", () => {
+  assert.match(app, /link\.classList\.remove\("active"\)/);
+  assert.match(app, /activeLink\.classList\.add\("active"\)/);
+  assert.match(components, /\.nav-link:hover:not\(\.active\)/);
+  assert.match(components, /\.nav-link\.active\s*\{/);
+  assert.doesNotMatch(html, /href="#settings"/);
 });
 
 test("weather time drops ISO T separator without altering API data", () => {
