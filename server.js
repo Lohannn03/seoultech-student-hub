@@ -19,7 +19,7 @@ function createApp(options = {}) {
   const cookieName = secure ? "__Host-studenthub" : "studenthub";
   const loginFailures = new Map();
   app.disable("x-powered-by");
-  app.use(express.json({ limit: "128kb" }));
+  app.use(express.json({ limit: "512kb" }));
 
   // Cookies are inaccessible to client-side JavaScript; use Secure on HTTPS production.
   function cookie(token, maxAgeSeconds) {
@@ -66,18 +66,25 @@ function createApp(options = {}) {
   async function hashPassword(password, salt) {
     return (await scryptAsync(password, Buffer.from(salt, "hex"), 64, HASH_OPTIONS)).toString("hex");
   }
-  const defaultData = { classes: [], tasks: [], sessions: [] };
+  const defaultData = { classes: [], tasks: [], sessions: [], notes: [] };
+  function withNotes(body) {
+    if (!body) return { ...defaultData };
+    const data = JSON.parse(body);
+    return { ...data, notes: Array.isArray(data.notes) ? data.notes : [] };
+  }
   function validData(body) {
     if (!body || typeof body !== "object" || Array.isArray(body)) return false;
-    const { classes, tasks, sessions } = body;
+    const { classes, tasks, sessions, notes } = body;
     if (![classes, tasks, sessions].every(x => Array.isArray(x) && x.length <= 2000)) return false;
+    if (notes !== undefined && (!Array.isArray(notes) || notes.length > 200)) return false;
     const validId = x => x && Number.isSafeInteger(x.id) && x.id > 0;
     const validText = (x, limit) => typeof x === "string" && x.trim().length > 0 && x.length <= limit;
     const validDate = x => typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x) && !Number.isNaN(Date.parse(x + "T00:00:00"));
     const validTime = x => typeof x === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(x);
     return classes.every(x => validId(x) && validText(x.subject, 70) && Number.isInteger(x.day) && x.day >= 0 && x.day <= 6 && validTime(x.start) && validTime(x.end) && x.start < x.end)
       && tasks.every(x => validId(x) && validText(x.title, 100) && validText(x.subject, 70) && validDate(x.due) && typeof x.done === "boolean")
-      && sessions.every(x => validId(x) && validText(x.subject, 70) && validDate(x.date) && Number.isInteger(x.minutes) && x.minutes >= 1 && x.minutes <= 1440);
+      && sessions.every(x => validId(x) && validText(x.subject, 70) && validDate(x.date) && Number.isInteger(x.minutes) && x.minutes >= 1 && x.minutes <= 1440)
+      && (notes === undefined || notes.every(x => validId(x) && validText(x.title, 100) && validText(x.content, 1000)));
   }
 
   // Wait for schema initialization before processing API requests.
@@ -165,12 +172,15 @@ function createApp(options = {}) {
 
   app.get("/api/data", authRequired, async (req, res) => {
     const body = await db.readData(req.student.id);
-    res.json(body ? JSON.parse(body) : defaultData);
+    res.json(withNotes(body));
   });
   app.put("/api/data", authRequired, async (req, res) => {
     if (!validData(req.body)) return res.status(400).json({ error: "저장 데이터 형식이 올바르지 않습니다." });
+    // Older clients send only classes/tasks/sessions. Retain their existing notes.
+    const previous = req.body.notes === undefined ? await db.readData(req.student.id) : null;
+    const notes = req.body.notes === undefined ? withNotes(previous).notes : req.body.notes;
     const body = JSON.stringify({
-      classes: req.body.classes, tasks: req.body.tasks, sessions: req.body.sessions
+      classes: req.body.classes, tasks: req.body.tasks, sessions: req.body.sessions, notes
     });
     await db.writeData(req.student.id, body, Date.now());
     res.json({ ok: true });
