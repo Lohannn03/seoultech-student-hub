@@ -389,14 +389,14 @@ document.addEventListener("DOMContentLoaded", () => {
   // Study records are persisted by the Express API for the logged-in student.
   const studyForm = document.querySelector("#study-form");
   const studyList = document.querySelector("#study-list");
-  const dateInput = studyForm.elements.namedItem("date");
+  const dateInput = studyForm?.elements?.namedItem("date") || document.querySelector('#study-form input[name="date"]');
   function localDateString(date) {
     const y = date.getFullYear();
     const m = String(date.getMonth() + 1).padStart(2, "0");
     const d = String(date.getDate()).padStart(2, "0");
     return y + "-" + m + "-" + d;
   }
-  dateInput.value = localDateString(new Date());
+  if (dateInput) dateInput.value = localDateString(new Date());
 
   function weekStart(date) {
     const start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -404,6 +404,7 @@ document.addEventListener("DOMContentLoaded", () => {
     return start;
   }
   function renderStudies() {
+    if (!studyList) return;
     studyList.replaceChildren();
     if (!sessions.length) emptyList(studyList, "등록된 학습 기록이 없습니다.");
     const sorted = [...sessions].sort((a,b) => b.date.localeCompare(a.date) || b.id - a.id);
@@ -441,7 +442,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  studyForm.addEventListener("submit",event=>{
+  studyForm?.addEventListener("submit",event=>{
     event.preventDefault();
     const data = new FormData(studyForm);
     const subject = String(data.get("subject")||"").trim();
@@ -455,12 +456,12 @@ document.addEventListener("DOMContentLoaded", () => {
     sessions.push({id:newId(),subject,date,minutes});
     saveState();
     studyForm.reset();
-    dateInput.value = localDateString(new Date());
+    if (dateInput) dateInput.value = localDateString(new Date());
     feedback.textContent = "";
     renderStudies();
   });
 
-  studyList.addEventListener("click",event=>{
+  studyList?.addEventListener("click",event=>{
     const button = event.target.closest("button[data-action]");
     if (!button || button.dataset.action !== "delete-study") return;
     const index = sessions.findIndex(x=>x.id===Number(button.dataset.id));
@@ -548,14 +549,16 @@ document.addEventListener("DOMContentLoaded", () => {
     if (focusInterval !== null) window.clearInterval(focusInterval);
     focusInterval = null;
     focusTimer = null;
-    focusForm.hidden = false;
-    focusActive.hidden = true;
-    focusMini.hidden = true;
+    if (focusForm) focusForm.hidden = false;
+    if (focusActive) focusActive.hidden = true;
+    if (focusMini) focusMini.hidden = true;
     document.body?.classList?.remove("focus-overlay-open");
     if (wasFullScreen) focusForm.querySelector?.('button[type="submit"]')?.focus?.();
-    focusToggle.textContent = "일시정지";
-    focusMiniToggle.textContent = "일시정지";
-    focusMiniToggle.setAttribute("aria-label", "타이머 일시정지");
+    if (focusToggle) focusToggle.textContent = "일시정지";
+    if (focusMiniToggle) {
+      focusMiniToggle.textContent = "일시정지";
+      focusMiniToggle.setAttribute("aria-label", "타이머 일시정지");
+    }
     document.title = pageTitle;
   }
 
@@ -628,9 +631,9 @@ document.addEventListener("DOMContentLoaded", () => {
     focusDuration.value = String(minutes);
     selectFocusPreset(minutes);
   }));
-  focusDuration.addEventListener("input", () => selectFocusPreset(Number(focusDuration.value)));
+  focusDuration?.addEventListener("input", () => selectFocusPreset(Number(focusDuration.value)));
 
-  focusForm.addEventListener("submit", event => {
+  focusForm?.addEventListener("submit", event => {
     event.preventDefault();
     if (focusTimer) return;
     const data = new FormData(focusForm);
@@ -653,8 +656,8 @@ document.addEventListener("DOMContentLoaded", () => {
     renderFocusTimer();
     focusInterval = window.setInterval(renderFocusTimer, 250);
   });
-  focusToggle.addEventListener("click", toggleFocusTimer);
-  focusMiniToggle.addEventListener("click", toggleFocusTimer);
+  focusToggle?.addEventListener("click", toggleFocusTimer);
+  focusMiniToggle?.addEventListener("click", toggleFocusTimer);
   focusMinimize?.addEventListener("click", () => setFocusView(false));
   focusMiniExpand?.addEventListener("click", () => setFocusView(true));
 
@@ -681,9 +684,9 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
   });
-  document.querySelector("#focus-finish").addEventListener("click", () => finishFocusTimer());
-  document.querySelector("#focus-mini-finish").addEventListener("click", () => finishFocusTimer());
-  document.querySelector("#focus-cancel").addEventListener("click", () => {
+  document.querySelector("#focus-finish")?.addEventListener("click", () => finishFocusTimer());
+  document.querySelector("#focus-mini-finish")?.addEventListener("click", () => finishFocusTimer());
+  document.querySelector("#focus-cancel")?.addEventListener("click", () => {
     if (!focusTimer) return;
     resetFocusTimer();
     focusFeedback.textContent = "집중 타이머를 취소했습니다. 학습 기록은 저장되지 않았습니다.";
@@ -728,7 +731,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function clearStudent() {
     resetFocusTimer();
-    focusFeedback.textContent = "";
+    if (focusFeedback) focusFeedback.textContent = "";
     userEpoch++;
     classes.splice(0);
     tasks.splice(0);
