@@ -101,6 +101,8 @@
 .focus-heading p { margin-top: 4px; font-size: 14px; color: var(--color-muted); }
 .focus-heading-icon { display: grid; place-items: center; min-width: 34px; height: 34px; border-radius: 10px; background: #ebe8ff; font-size: 17px; }
 .focus-form { padding: 13px 0 0; }
+.focus-running-hint { display: none; margin: 16px 0 8px; color: var(--color-muted); font-size: 14px; line-height: 1.6; }
+.focus-form[hidden] + .focus-running-hint { display: block; }
 .focus-duration-field { display: grid; gap: 9px; }
 .focus-label { color: var(--color-muted); font-size: 14px; font-weight: 650; }
 .focus-presets { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -131,7 +133,7 @@
 .focus-mini-timer {
   position: fixed; right: 22px; bottom: 20px; z-index: 20;
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  width: min(390px, calc(100vw - 32px)); min-width: 0;
+  width: min(510px, calc(100vw - 32px)); min-width: 0; flex-wrap: wrap;
   padding: 12px 14px; border: 1px solid #c8c5f1; border-radius: 15px;
   background: rgba(255,255,255,.98); box-shadow: 0 12px 38px rgba(30,36,70,.18);
 }
@@ -139,9 +141,10 @@
 .focus-mini-info strong { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; color: #4c429f; }
 .focus-mini-separator { color: var(--color-muted); }
 .focus-mini-clock { flex: 0 0 auto; font-size: 20px; line-height: 1.2; color: #251e6d; font-weight: 800; font-variant-numeric: tabular-nums; }
-.focus-mini-controls { display: flex; align-items: center; gap: 6px; }
+.focus-mini-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
 .focus-mini-controls button { min-height: 37px; padding: 8px 10px; border-radius: 8px; border: 1px solid #d8dcef; background: #f5f4ff; color: #5045c4; font-size: var(--font-size-control); font-weight: 750; cursor: pointer; }
 .focus-mini-controls button:last-child { background: #6257d9; border-color: #6257d9; color: #fff; }
+#focus-mini-expand { background: #e6f6ef; color: #17654f; border-color: #b4e2ce; }
 .focus-mini-timer.is-paused .focus-mini-clock { color: #64748b; }
 @keyframes focus-pulse {
   0% { box-shadow: 0 0 0 0 rgba(38,165,110,.35); }
@@ -152,6 +155,8 @@
   .focus-timer { padding: 14px; }
   .focus-actions { gap: 6px; }
   .focus-mini-timer { right: 12px; bottom: 12px; padding: 10px; gap: 8px; }
+  .focus-mini-info { flex-basis: 100%; }
+  .focus-mini-controls { width: 100%; justify-content: space-between; }
   .focus-mini-clock { font-size: 19px; }
   .focus-mini-controls button { padding: 6px 7px; }
 }
