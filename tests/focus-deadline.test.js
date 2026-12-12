@@ -274,7 +274,7 @@ test("focus overlay is modal, immersive and has an accessible dashboard return",
   assert.match(html, /id="focus-minimize"[\s\S]*?대시보드 보기 \(축소\)/);
   assert.match(html, /id="focus-mini-expand"[^>]*>전체화면<\/button>/);
   assert.match(html, /지금 이 순간의 집중이 목표를 만듭니다\./);
-  assert.match(components, /\.focus-active\.focus-overlay\s*\{[^}]*position: fixed; inset: 0; z-index: 1000/);
+  assert.match(components, /\.focus-active\.focus-overlay:not\(\[hidden\]\)\s*\{[^}]*position: fixed; inset: 0; top: 0; left: 0;[^}]*z-index: 9999/);
   assert.match(components, /#0f172a/);
   assert.match(components, /font-size: clamp\(4rem, 10vw, 6\.5rem\)/);
   assert.match(components, /font-variant-numeric: tabular-nums/);
@@ -282,4 +282,36 @@ test("focus overlay is modal, immersive and has an accessible dashboard return",
   assert.match(app, /setFocusView\(true\)/);
   assert.match(app, /setFocusView\(false\)/);
   assert.match(app, /document\.body\?\.classList\?\.remove\("focus-overlay-open"\)/);
+});
+
+test("focus and mini-timer are body-level layers, hidden by default and outside the dashboard", () => {
+  const mainEnd = html.indexOf("</main>");
+  const shellEnd = html.indexOf("  </div>", mainEnd);
+  const miniStart = html.indexOf('<aside id="focus-mini-timer"');
+  const overlayStart = html.indexOf('<section id="focus-active"');
+  const bodyEnd = html.indexOf("</body>");
+  assert.ok(mainEnd >= 0 && shellEnd > mainEnd, "Dashboard shell must close");
+  assert.ok(miniStart > shellEnd && overlayStart > miniStart && bodyEnd > overlayStart,
+    "Mini-timer and overlay must be outside main and app-shell");
+  assert.match(html.slice(mainEnd, miniStart), /<\/main>\s*<\/div>\s*$/);
+  assert.match(html.slice(overlayStart, bodyEnd), /<\/section>\s*$/);
+  assert.match(html, /id="focus-active" class="focus-active focus-overlay" hidden/);
+  assert.match(html, /id="focus-mini-timer" class="focus-mini-timer" hidden/);
+  assert.match(components, /\[hidden\]\s*\{\s*display:\s*none\s*!important;\s*\}/);
+  assert.match(components, /\.focus-active\.focus-overlay:not\(\[hidden\]\)\s*\{[^}]*display: flex; flex-direction: column/);
+  assert.match(components, /\.focus-active\.focus-overlay:not\(\[hidden\]\)\s*\{[^}]*width: 100vw; height: 100vh/);
+  assert.doesNotMatch(components, /\.focus-active\.focus-overlay\s*\{[^}]*display:\s*flex/);
+});
+
+test("desktop layout keeps its two-column grid and clips accidental horizontal overflow", () => {
+  const layout = readFileSync(path.join(__dirname, "..", "css", "layout.css"), "utf8");
+  assert.match(layout, /\.main-content\s*\{[^}]*min-width: 0; max-width: 100%;[^}]*overflow-x: hidden/);
+  assert.match(layout, /\.content-grid\s*\{\s*display: grid; grid-template-columns: minmax\(0, 1\.2fr\) minmax\(300px, \.8fr\)/);
+  assert.match(layout, /\.dashboard-grid, \.stats-grid, \.content-grid, \.bottom-grid\s*\{[^}]*min-width: 0; max-width: 100%;[^}]*overflow-x: hidden/);
+  const responsive = readFileSync(path.join(__dirname, "..", "css", "responsive.css"), "utf8");
+  assert.match(responsive, /@media \(max-width: 1150px\)\s*\{[^}]*\.content-grid \{ grid-template-columns: minmax\(0, 1fr\)/);
+  const dashboard = readFileSync(path.join(__dirname, "..", "css", "dashboard.css"), "utf8");
+  assert.match(dashboard, /\.content-grid \.panel, \.bottom-grid \.panel/);
+  assert.match(html, /css\/layout\.css\?v=20261212-focus-layout/);
+  assert.match(html, /css\/components\.css\?v=20261212-focus-layout/);
 });
