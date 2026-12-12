@@ -1,7 +1,7 @@
 # 무료 클라우드 배포: Render Free + Neon Free
 
 프로젝트: **SeoulTech Student Hub**
-상태: 소스 코드 및 무료 배포용 Blueprint 준비. **실제 Render/Neon 프로젝트 생성 및 클라우드 실행은 아직 확인되지 않음.**
+상태: Render Free Web Service의 Live 상태와 Neon의 사용자 계정 저장이 확인되었습니다. 최신 코드의 배포 상태 및 데모 계정 초기화는 별도로 확인해야 합니다.
 
 ## 1. 무료 구성 선택 이유
 
@@ -72,7 +72,40 @@ Render 참고:
 - https://render.com/docs/free
 - https://render.com/docs/deploy-node-express-app
 
-## 5. 배포 후 반드시 확인할 테스트
+## 5. 교수님 시연용 계정과 기본 데이터 설정
+
+데모 계정은 코드를 저장소에 올리는 대신 **Render → Web Service → Environment**에서 설정합니다.
+
+| 환경 변수 | 입력 예시 | 공개 여부 |
+| --- | --- | --- |
+| `DEMO_EMAIL` | `test-student@example.com` (원하는 데모 이메일) | 개인 설정 |
+| `DEMO_PASSWORD` | 직접 만든 12자 이상의 고유 비밀번호 | **비공개** |
+| `DEMO_NAME` | `데모 학생` (선택 사항) | 개인 설정 |
+
+1. 기존 `DATABASE_URL`이 Neon PostgreSQL을 가리키는지 먼저 확인합니다.
+2. `DEMO_EMAIL`, `DEMO_PASSWORD`를 Render의 Environment에 추가하고 **Save, deploy**로 반영합니다.
+3. 배포가 완료되면 Render Logs에서 `데모 계정 및 기본 데이터가 생성되었습니다.` 메시지를 확인합니다.
+4. 데모 이메일로 로그인하고 시간표 3개, 과제 4개, 학습 기록 3개, 노트 2개가 표시되는지 확인합니다.
+5. 기록을 일부 수정하거나 노트를 추가한 후 재배포하여 변경 사항이 유지되는지 확인합니다.
+
+**중요:** `DEMO_PASSWORD`는 공개 README, 캡처, GitHub 코드에 기록하지 않습니다. 교수님께는 비공개 제출 경로로 공유합니다. 이 계정은 일반 학생 계정이며 별도의 관리자 권한은 없습니다.
+
+초기화는 **한 계정에 대해 최초 1회**만 수행하며, 기존 데이터나 비밀번호를 재설정하지 않습니다. 기존 계정과 이메일이 같다면 덮어쓰지 않고 건너뜁니다. 두 변수가 모두 없으면 데모 계정은 자동 생성되지 않습니다. 둘 중 하나만 지정되었거나 비밀번호가 유효하지 않으면 서버 초기화가 실패하므로 설정을 정확히 입력하세요.
+
+Neon SQL Editor에서 생성 결과 확인(이메일 주소는 실제 설정한 값으로 변경):
+
+```sql
+SELECT u.id, u.name, u.email,
+       jsonb_array_length(d.body::jsonb -> 'classes') AS classes_count,
+       jsonb_array_length(d.body::jsonb -> 'tasks') AS tasks_count,
+       jsonb_array_length(d.body::jsonb -> 'sessions') AS sessions_count,
+       jsonb_array_length(d.body::jsonb -> 'notes') AS notes_count
+FROM users AS u
+JOIN student_data AS d ON d.user_id = u.id
+WHERE u.email = 'test-student@example.com';
+```
+
+## 6. 배포 후 반드시 확인할 테스트
 
 `<배포한 Render URL>`을 본인이 받은 실제 HTTPS URL로 바꾸어 진행합니다.
 
@@ -89,7 +122,7 @@ Render 참고:
 
 Render Free가 휴면 상태일 때 첫 접속은 느릴 수 있습니다.
 
-## 6. 중요 제한 사항
+## 7. 중요 제한 사항
 
 - **로컬 SQLite 사용자의 데이터는 클라우드에 자동 이관되지 않습니다.** 재등록이 필요하며 기존 DB 파일은 삭제하지 마세요.
 - Neon의 무료 이용 한도를 초과하면 연결이 제한될 수 있으므로 사용량을 확인하세요.
@@ -99,7 +132,7 @@ Render Free가 휴면 상태일 때 첫 접속은 느릴 수 있습니다.
 - `DATABASE_URL`은 브라우저 JavaScript에 작성하거나 GitHub에 커밋하면 안 됩니다.
 - 로컬 개발은 그대로 SQLite를 사용할 수 있습니다. 서버 측 `DATABASE_URL`을 사용하면 PostgreSQL로 전환됩니다.
 
-## 7. 최종 보고서의 증빙 자료
+## 8. 최종 보고서의 증빙 자료
 
 - Render 서비스 설정: Free Web Service, Node.js, URL
 - Neon 데이터베이스 연결 상태 및 테이블 목록 (**연결 문자열·비밀번호 숨김**)
