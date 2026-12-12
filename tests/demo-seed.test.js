@@ -56,6 +56,16 @@ test("SQLite seeds the demo account and sample content before accepting API requ
     await new Promise(resolve => server.once("listening", resolve));
     const base = "http://127.0.0.1:" + server.address().port;
 
+    // Seeding must never authenticate anonymous visitors or set a session cookie.
+    const home = await fetch(base + "/");
+    assert.equal(home.status, 200);
+    assert.equal(home.headers.get("set-cookie"), null);
+    const anonymous = await jsonRequest(base, "GET", "/api/auth/me");
+    assert.equal(anonymous.status, 401);
+    assert.equal(anonymous.cookie, undefined);
+    const privateData = await jsonRequest(base, "GET", "/api/data");
+    assert.equal(privateData.status, 401);
+
     const login = await jsonRequest(base, "POST", "/api/auth/login", {
       email: demoAccount.email, password: demoAccount.password
     });
