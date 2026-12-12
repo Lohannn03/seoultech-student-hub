@@ -8,6 +8,9 @@
   --color-primary-soft: #eeecff;
   --color-border: #eceef4;
   --sidebar-width: 248px;
+  --font-size-base: 16px;
+  --font-size-caption: 14px;
+  --font-size-control: 13.5px;
   --radius-lg: 18px;
   --radius-md: 13px;
   --shadow-card: 0 8px 28px rgba(35, 42, 76, .045);
