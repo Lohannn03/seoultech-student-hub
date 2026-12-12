@@ -74,26 +74,7 @@ function createDatabase(options = {}) {
           client.release();
         }
       },
-      async createSeededUser(name, email, salt, hash, time, body) {
-      db.exec("BEGIN IMMEDIATE");
-      try {
-        const created = db.prepare(
-          "INSERT INTO users (name,email,salt,password_hash,created_at) VALUES (?,?,?,?,?) ON CONFLICT(email) DO NOTHING"
-        ).run(name, email, salt, hash, time);
-        if (!created.changes) {
-          db.exec("COMMIT");
-          return false;
-        }
-        db.prepare("INSERT INTO student_data (user_id,body,updated_at) VALUES (?,?,?)")
-          .run(Number(created.lastInsertRowid), body, time);
-        db.exec("COMMIT");
-        return true;
-      } catch (error) {
-        db.exec("ROLLBACK");
-        throw error;
-      }
-    },
-    async findSession(hash, now) {
+      async findSession(hash, now) {
         const { rows } = await pool.query(
           "SELECT users.id,users.name,users.email FROM sessions JOIN users ON users.id=sessions.user_id WHERE token_hash=$1 AND expires_at>$2",
           [hash, now]
@@ -156,6 +137,25 @@ function createDatabase(options = {}) {
         "INSERT INTO users (name,email,salt,password_hash,created_at) VALUES (?,?,?,?,?)"
       ).run(name, email, salt, hash, time);
       return Number(result.lastInsertRowid);
+    },
+    async createSeededUser(name, email, salt, hash, time, body) {
+      db.exec("BEGIN IMMEDIATE");
+      try {
+        const created = db.prepare(
+          "INSERT INTO users (name,email,salt,password_hash,created_at) VALUES (?,?,?,?,?) ON CONFLICT(email) DO NOTHING"
+        ).run(name, email, salt, hash, time);
+        if (!created.changes) {
+          db.exec("COMMIT");
+          return false;
+        }
+        db.prepare("INSERT INTO student_data (user_id,body,updated_at) VALUES (?,?,?)")
+          .run(Number(created.lastInsertRowid), body, time);
+        db.exec("COMMIT");
+        return true;
+      } catch (error) {
+        db.exec("ROLLBACK");
+        throw error;
+      }
     },
     async findSession(hash, now) {
       return db.prepare(
