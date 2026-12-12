@@ -248,8 +248,8 @@ test("signup mismatch never reaches the server; matching passwords can register"
 
 test("login cannot fall back to a GET URL when frontend initialization fails", () => {
   assert.match(html, /id="auth-form" class="auth-form" method="post"/);
-  assert.match(html, /js\/auth\.js\?v=20261212-login-recovery-2/);
-  assert.match(html, /js\/app\.js\?v=20261212-login-recovery-2/);
+  assert.match(html, /js\/auth\.js\?v=20261213-html-auth-fix/);
+  assert.match(html, /js\/app\.js\?v=20261213-html-auth-fix/);
   assert.match(auth, /event\.preventDefault\(\);\s*if \(!window\.StudentAuth\.isReady\(\)\)/);
   assert.match(auth, /initialized = true/);
   assert.match(app, /focusMinimize\?\.addEventListener/);
