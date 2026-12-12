@@ -44,23 +44,28 @@
   </section>
   <div class="app-shell" hidden>
     <aside class="sidebar" aria-label="주요 메뉴">
-      <a class="brand" href="#dashboard" aria-label="SeoulTech Student Hub 홈">
-        <span class="brand-mark">S</span>
-        <span class="brand-copy"><strong>Student Hub</strong><small>SEOULTECH</small></span>
-      </a>
+      <div class="sidebar-brand-row">
+        <a class="brand" href="#dashboard" aria-label="SeoulTech Student Hub 홈">
+          <span class="brand-mark">S</span>
+          <span class="brand-copy"><strong>Student Hub</strong><small>SEOULTECH</small></span>
+        </a>
+        <button id="sidebar-toggle" class="sidebar-toggle" type="button"
+          aria-label="사이드바 접기" aria-expanded="true" aria-controls="sidebar-navigation"
+          title="사이드바 접기">«</button>
+      </div>
 
       <div class="sidebar-label">학습 공간</div>
-      <nav class="main-nav">
-        <a class="nav-link active" href="#dashboard" aria-current="location"><span class="nav-icon">⌂</span><span>대시보드</span></a>
-        <a class="nav-link" href="#timetable"><span class="nav-icon">▦</span><span>시간표 관리</span></a>
-        <a class="nav-link" href="#assignments"><span class="nav-icon">☷</span><span>과제 관리</span></a>
-        <a class="nav-link" href="#study"><span class="nav-icon">◷</span><span>학습 기록</span></a>
-        <a class="nav-link" href="#notes"><span class="nav-icon">▤</span><span>강의 노트</span></a>
+      <nav class="main-nav" id="sidebar-navigation">
+        <a class="nav-link active" href="#dashboard" title="대시보드" aria-current="location"><span class="nav-icon">⌂</span><span>대시보드</span></a>
+        <a class="nav-link" href="#timetable" title="시간표 관리"><span class="nav-icon">▦</span><span>시간표 관리</span></a>
+        <a class="nav-link" href="#assignments" title="과제 관리"><span class="nav-icon">☷</span><span>과제 관리</span></a>
+        <a class="nav-link" href="#study" title="학습 기록"><span class="nav-icon">◷</span><span>학습 기록</span></a>
+        <a class="nav-link" href="#notes" title="강의 노트"><span class="nav-icon">▤</span><span>강의 노트</span></a>
       </nav>
 
       <div class="sidebar-label campus-label">캠퍼스</div>
       <nav class="main-nav">
-        <a class="nav-link" href="#campus"><span class="nav-icon">⌖</span><span>캠퍼스 정보</span></a>
+        <a class="nav-link" href="#campus" title="캠퍼스 정보"><span class="nav-icon">⌖</span><span>캠퍼스 정보</span></a>
       </nav>
 
       <div class="sidebar-bottom">
@@ -85,7 +90,7 @@
       <section class="welcome-section">
         <div>
           <p class="eyebrow">오늘의 캠퍼스 루틴</p>
-          <h1>안녕하세요, <span id="welcome-username">학생</span>님 <span class="wave">✦</span></h1>
+          <h1>안녕하세요, <span id="welcome-username">학생</span><span id="welcome-honorific">님</span> <span class="wave">✦</span></h1>
           <p class="welcome-description">오늘의 학업 일정과 할 일을 한눈에 확인해 보세요.</p>
         </div>
         <div class="date-card"><span>학업 요약</span><strong>나의 대학생활</strong></div>
@@ -95,22 +100,22 @@
         <article class="stat-card">
           <div class="stat-top"><span>이번 주 수업</span><span class="stat-icon purple">▦</span></div>
           <strong class="stat-number"><span id="class-count">0</span><small> 회</small></strong>
-          <p>시간표 등록 후 확인할 수 있습니다.</p>
+          <p id="class-description">시간표 등록 후 확인할 수 있습니다.</p>
         </article>
         <article class="stat-card">
           <div class="stat-top"><span>진행 중인 과제</span><span class="stat-icon orange">☷</span></div>
           <strong class="stat-number"><span id="task-count">0</span><small> 개</small></strong>
-          <p>과제를 등록하면 여기에 표시됩니다.</p>
+          <p id="task-description">과제를 등록하면 여기에 표시됩니다.</p>
         </article>
         <article class="stat-card">
           <div class="stat-top"><span>이번 주 학습 시간</span><span class="stat-icon blue">◷</span></div>
           <strong class="stat-number"><span id="study-hours">0</span><small> 시간</small></strong>
-          <p>학습 기록을 시작해 보세요.</p>
+          <p id="study-description">학습 기록을 시작해 보세요.</p>
         </article>
         <article class="stat-card">
           <div class="stat-top"><span>정리한 학습 자료</span><span class="stat-icon green">▤</span></div>
           <strong class="stat-number"><span id="note-count">0</span><small> 개</small></strong>
-          <p>노트와 자료를 모아 관리할 수 있습니다.</p>
+          <p id="note-description">노트와 자료를 모아 관리할 수 있습니다.</p>
         </article>
       </section>
 
@@ -252,6 +257,8 @@
             <a href="https://www.seoultech.ac.kr/service/info/notice/" target="_blank" rel="noopener noreferrer">학교 공지</a>
             <a href="https://www.seoultech.ac.kr/life/sch/" target="_blank" rel="noopener noreferrer">학사 일정</a>
             <a href="https://www.seoultech.ac.kr/intro/map/" target="_blank" rel="noopener noreferrer">캠퍼스 안내</a>
+            <a href="https://eclass.seoultech.ac.kr/" target="_blank" rel="noopener noreferrer">e-Class</a>
+            <a href="https://portal.seoultech.ac.kr/" target="_blank" rel="noopener noreferrer">통합정보시스템</a>
           </div>
           <div class="weather-widget" aria-live="polite">
             <div><strong>서울 현재 날씨</strong><small>Open-Meteo 공개 API · 서울 기준</small></div>
