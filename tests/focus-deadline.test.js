@@ -314,6 +314,6 @@ test("desktop layout keeps its two-column grid and clips accidental horizontal o
   assert.match(mediumBreakpoint, /\.content-grid \{ grid-template-columns: minmax\(0, 1fr\)/);
   const dashboard = readFileSync(path.join(__dirname, "..", "css", "dashboard.css"), "utf8");
   assert.match(dashboard, /\.content-grid \.panel, \.bottom-grid \.panel/);
-  assert.match(html, /css\/layout\.css\?v=20261212-focus-layout/);
-  assert.match(html, /css\/components\.css\?v=20261212-focus-layout/);
+  assert.match(html, /css\/layout\.css\?v=20261213-html-auth-fix/);
+  assert.match(html, /css\/components\.css\?v=20261213-html-auth-fix/);
 });
