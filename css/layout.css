@@ -22,7 +22,7 @@ body { min-width: 320px; background: var(--color-bg); color: var(--color-text); 
   .app-shell.sidebar-collapsed .sidebar-toggle { position: static; }
   .app-shell.sidebar-collapsed .brand-copy,
   .app-shell.sidebar-collapsed .sidebar-label,
-  .app-shell.sidebar-collapsed .nav-label,
+  .app-shell.sidebar-collapsed .nav-link > span:not(.nav-icon),
   .app-shell.sidebar-collapsed .sidebar-bottom { display: none; }
   .app-shell.sidebar-collapsed .main-nav { width: 100%; justify-items: center; }
   .app-shell.sidebar-collapsed .main-nav:last-of-type { margin-top: 22px; }
