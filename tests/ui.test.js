@@ -245,3 +245,14 @@ test("signup mismatch never reaches the server; matching passwords can register"
   assert.equal(calls.filter(x => x.url === "/api/auth/login").length, 1);
   assert.equal(loggedIn, 2);
 });
+
+test("login cannot fall back to a GET URL when frontend initialization fails", () => {
+  assert.match(html, /id="auth-form" class="auth-form" method="post"/);
+  assert.match(html, /js\/auth\.js\?v=20261212-login-fix/);
+  assert.match(html, /js\/app\.js\?v=20261212-login-fix/);
+  assert.match(auth, /event\.preventDefault\(\);\s*if \(!window\.StudentAuth\.isReady\(\)\)/);
+  assert.match(auth, /initialized = true/);
+  assert.match(app, /focusMinimize\?\.addEventListener/);
+  assert.match(app, /focusMiniExpand\?\.addEventListener/);
+  assert.match(app, /focusMinimize\?\.focus\?\.\(\)/);
+});
