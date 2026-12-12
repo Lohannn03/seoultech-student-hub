@@ -539,8 +539,8 @@ document.addEventListener("DOMContentLoaded", () => {
     focusActive.hidden = !fullScreen;
     focusMini.hidden = fullScreen;
     document.body?.classList?.toggle("focus-overlay-open", fullScreen);
-    if (fullScreen) focusMinimize.focus?.();
-    else focusMiniExpand.focus?.();
+    if (fullScreen) focusMinimize?.focus?.();
+    else focusMiniExpand?.focus?.();
   }
 
   function resetFocusTimer() {
@@ -655,15 +655,15 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   focusToggle.addEventListener("click", toggleFocusTimer);
   focusMiniToggle.addEventListener("click", toggleFocusTimer);
-  focusMinimize.addEventListener("click", () => setFocusView(false));
-  focusMiniExpand.addEventListener("click", () => setFocusView(true));
+  focusMinimize?.addEventListener("click", () => setFocusView(false));
+  focusMiniExpand?.addEventListener("click", () => setFocusView(true));
 
   // Escape minimizes the overlay without stopping the study session.
   // Keep keyboard focus inside the visible dialog while it is expanded.
   const focusDialogButtons = [
     focusMinimize, focusToggle, document.querySelector("#focus-finish"),
     document.querySelector("#focus-cancel")
-  ];
+  ].filter(Boolean);
   document.addEventListener("keydown", event => {
     if (!focusTimer || focusActive.hidden) return;
     if (event.key === "Escape") {
