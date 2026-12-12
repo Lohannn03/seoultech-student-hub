@@ -8,6 +8,7 @@ const path = require("node:path");
 const app = readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
 const html = readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 const css = readFileSync(path.join(__dirname, "..", "css", "dashboard.css"), "utf8");
+const components = readFileSync(path.join(__dirname, "..", "css", "components.css"), "utf8");
 
 function section(startMark, endMark) {
   const start = app.indexOf(startMark);
@@ -121,7 +122,8 @@ test("focus timer pauses, resumes, saves rounded minutes, cancels and auto-finis
     "#focus-feedback", "#focus-toggle", "#focus-mini-toggle", "#focus-clock",
     "#focus-mini-clock", "#focus-progress-fill", "#focus-progress",
     "#focus-subject", "#focus-mini-subject", "#focus-state-label",
-    "#focus-finish", "#focus-mini-finish", "#focus-cancel"
+    "#focus-finish", "#focus-mini-finish", "#focus-cancel",
+    "#focus-minimize", "#focus-mini-expand"
   ];
   const nodes = Object.fromEntries(selectors.map(selector => [selector, fakeNode()]));
   nodes["#focus-active"].hidden = true;
@@ -129,8 +131,13 @@ test("focus timer pauses, resumes, saves rounded minutes, cancels and auto-finis
   const presets = [25, 45, 60].map(number => {
     const item = fakeNode(); item.dataset.focusMinutes = String(number); return item;
   });
+  const bodyClasses = new Set();
   const doc = {
     title: "SeoulTech Student Hub", hidden: false,
+    body: { classList: {
+      toggle(name, enabled) { if (enabled) bodyClasses.add(name); else bodyClasses.delete(name); },
+      remove(name) { bodyClasses.delete(name); }
+    }},
     events: {},
     querySelector(selector) {
       assert.ok(nodes[selector], "Missing mock: " + selector);
@@ -188,22 +195,32 @@ test("focus timer pauses, resumes, saves rounded minutes, cancels and auto-finis
 
   submit();
   assert.equal(nodes["#focus-active"].hidden, false);
-  assert.equal(nodes["#focus-mini-timer"].hidden, false);
+  assert.equal(nodes["#focus-mini-timer"].hidden, true);
+  assert.equal(bodyClasses.has("focus-overlay-open"), true);
   assert.equal(nodes["#focus-clock"].textContent, "02:00");
   assert.match(doc.title, /^\(02:00\)/);
   time += 20000;
   timerCallback();
   assert.equal(nodes["#focus-clock"].textContent, "01:40");
+  nodes["#focus-minimize"].listeners.click();
+  assert.equal(nodes["#focus-active"].hidden, true);
+  assert.equal(nodes["#focus-mini-timer"].hidden, false);
+  assert.equal(bodyClasses.has("focus-overlay-open"), false);
   nodes["#focus-mini-toggle"].listeners.click();
   assert.equal(nodes["#focus-toggle"].textContent, "계속");
   time += 60000;
   timerCallback();
   assert.equal(nodes["#focus-clock"].textContent, "01:40");
-  nodes["#focus-toggle"].listeners.click();
+  nodes["#focus-mini-toggle"].listeners.click();
   assert.equal(nodes["#focus-toggle"].textContent, "일시정지");
+  nodes["#focus-mini-expand"].listeners.click();
+  assert.equal(nodes["#focus-active"].hidden, false);
+  assert.equal(nodes["#focus-mini-timer"].hidden, true);
+  assert.equal(bodyClasses.has("focus-overlay-open"), true);
   time += 30000;
   timerCallback();
   assert.equal(nodes["#focus-clock"].textContent, "01:10");
+  nodes["#focus-minimize"].listeners.click();
   nodes["#focus-mini-finish"].listeners.click();
   assert.equal(sessions.length, 1);
   assert.equal(sessions[0].minutes, 1); // ceil(50 sec / 60)
@@ -212,11 +229,22 @@ test("focus timer pauses, resumes, saves rounded minutes, cancels and auto-finis
   assert.equal(renderCalls, 1);
   assert.equal(doc.title, "SeoulTech Student Hub");
   assert.equal(nodes["#focus-mini-timer"].hidden, true);
+  assert.equal(nodes["#focus-active"].hidden, true);
+  assert.equal(bodyClasses.has("focus-overlay-open"), false);
 
   submit();
+  assert.equal(nodes["#focus-active"].hidden, false);
+  let escapePrevented = false;
+  doc.events.keydown({ key: "Escape", preventDefault() { escapePrevented = true; } });
+  assert.equal(escapePrevented, true);
+  assert.equal(nodes["#focus-active"].hidden, true);
+  assert.equal(nodes["#focus-mini-timer"].hidden, false);
+  nodes["#focus-mini-expand"].listeners.click();
   nodes["#focus-cancel"].listeners.click();
   assert.equal(sessions.length, 1);
   assert.equal(saves, 1);
+  assert.equal(nodes["#focus-active"].hidden, true);
+  assert.equal(nodes["#focus-mini-timer"].hidden, true);
   assert.equal(doc.title, "SeoulTech Student Hub");
 
   form.values.duration = "1";
@@ -238,4 +266,20 @@ test("focus timer pauses, resumes, saves rounded minutes, cancels and auto-finis
   assert.equal(sessions[2].minutes, 1); // minimum one minute
   assert.equal(saves, 3);
   controls.resetFocusTimer();
+});
+
+test("focus overlay is modal, immersive and has an accessible dashboard return", () => {
+  assert.match(html, /id="focus-active" class="focus-active focus-overlay" hidden/);
+  assert.match(html, /role="dialog" aria-modal="true" aria-labelledby="focus-overlay-title"/);
+  assert.match(html, /id="focus-minimize"[\s\S]*?대시보드 보기 \(축소\)/);
+  assert.match(html, /id="focus-mini-expand"[^>]*>전체화면<\/button>/);
+  assert.match(html, /지금 이 순간의 집중이 목표를 만듭니다\./);
+  assert.match(components, /\.focus-active\.focus-overlay\s*\{[^}]*position: fixed; inset: 0; z-index: 1000/);
+  assert.match(components, /#0f172a/);
+  assert.match(components, /font-size: clamp\(4rem, 10vw, 6\.5rem\)/);
+  assert.match(components, /font-variant-numeric: tabular-nums/);
+  assert.match(css, /#focus-mini-expand\s*\{/);
+  assert.match(app, /setFocusView\(true\)/);
+  assert.match(app, /setFocusView\(false\)/);
+  assert.match(app, /document\.body\?\.classList\?\.remove\("focus-overlay-open"\)/);
 });
