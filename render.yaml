@@ -15,3 +15,8 @@ services:
         value: production
       - key: DATABASE_URL
         sync: false
+      # Optional until configured; required for the professor's demo login.
+      - key: DEMO_EMAIL
+        sync: false
+      - key: DEMO_PASSWORD
+        sync: false
