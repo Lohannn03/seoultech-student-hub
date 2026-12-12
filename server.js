@@ -101,7 +101,7 @@ function createApp(options = {}) {
     const email = cleanEmail(demoAccount.email);
     const password = demoAccount.password;
     const name = typeof demoAccount.name === "string" ? demoAccount.name.trim() : "";
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254
       || typeof password !== "string" || password.length < 12 || password.length > 128
       || name.length < 2 || name.length > 60) {
       throw new Error("데모 계정 설정 오류: DEMO_EMAIL, DEMO_PASSWORD(12자 이상), DEMO_NAME을 확인하세요.");
