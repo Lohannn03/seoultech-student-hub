@@ -263,43 +263,43 @@
         <span>더 스마트한 대학생활을 위한 학습 관리 플랫폼</span>
       </footer>
     </main>
-    <section id="focus-active" class="focus-active focus-overlay" hidden
-      role="dialog" aria-modal="true" aria-labelledby="focus-overlay-title">
-      <button type="button" id="focus-minimize" class="focus-overlay-minimize"
-        aria-label="대시보드 보기 (축소)">대시보드 보기 (축소) <span aria-hidden="true">↘</span></button>
-      <div class="focus-overlay-content">
-        <p id="focus-overlay-title" class="focus-overlay-eyebrow">나만의 집중 시간</p>
-        <p class="focus-status">
-          <span class="focus-status-dot" aria-hidden="true"></span>
-          <span id="focus-subject"></span> <span id="focus-state-label">집중 학습 중</span>
-        </p>
-        <div id="focus-clock" class="focus-clock" role="timer" aria-label="남은 시간">25:00</div>
-        <div id="focus-progress" class="focus-progress-track" role="progressbar"
-          aria-label="집중 학습 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-          <div id="focus-progress-fill" class="focus-progress-fill"></div>
-        </div>
-        <p class="focus-overlay-quote">지금 이 순간의 집중이 목표를 만듭니다.</p>
-        <div class="focus-actions">
-          <button type="button" id="focus-toggle" class="focus-control">일시정지</button>
-          <button type="button" id="focus-finish" class="primary-button">완료 및 저장</button>
-          <button type="button" id="focus-cancel" class="focus-control focus-cancel">취소</button>
-        </div>
-      </div>
-    </section>
-    <aside id="focus-mini-timer" class="focus-mini-timer" hidden aria-label="집중 타이머 간편 제어">
-      <div class="focus-mini-info">
-        <strong>⏱ <span id="focus-mini-subject"></span></strong>
-        <span class="focus-mini-separator" aria-hidden="true">·</span>
-        <span id="focus-mini-clock" class="focus-mini-clock" role="timer">25:00</span>
-      </div>
-      <div class="focus-mini-controls">
-        <button id="focus-mini-expand" type="button" aria-label="집중 화면 전체화면">전체화면</button>
-        <button id="focus-mini-toggle" type="button" aria-label="타이머 일시정지">일시정지</button>
-        <button id="focus-mini-finish" type="button" aria-label="학습 완료 및 저장">완료</button>
-      </div>
-    </aside>
   </div>
+  <aside id="focus-mini-timer" class="focus-mini-timer" hidden aria-label="집중 타이머 간편 제어">
+    <div class="focus-mini-info">
+      <strong>⏱ <span id="focus-mini-subject"></span></strong>
+      <span class="focus-mini-separator" aria-hidden="true">·</span>
+      <span id="focus-mini-clock" class="focus-mini-clock" role="timer">25:00</span>
+    </div>
+    <div class="focus-mini-controls">
+      <button id="focus-mini-expand" type="button" aria-label="집중 화면 전체화면">전체화면</button>
+      <button id="focus-mini-toggle" type="button" aria-label="타이머 일시정지">일시정지</button>
+      <button id="focus-mini-finish" type="button" aria-label="학습 완료 및 저장">완료</button>
+    </div>
+  </aside>
   <script src="js/auth.js?v=20261212-login-recovery-2" defer></script>
   <script src="js/app.js?v=20261212-login-recovery-2" defer></script>
+  <section id="focus-active" class="focus-active focus-overlay" hidden
+    role="dialog" aria-modal="true" aria-labelledby="focus-overlay-title">
+    <button type="button" id="focus-minimize" class="focus-overlay-minimize"
+      aria-label="대시보드 보기 (축소)">대시보드 보기 (축소) <span aria-hidden="true">↘</span></button>
+    <div class="focus-overlay-content">
+      <p id="focus-overlay-title" class="focus-overlay-eyebrow">나만의 집중 시간</p>
+      <p class="focus-status">
+        <span class="focus-status-dot" aria-hidden="true"></span>
+        <span id="focus-subject"></span> <span id="focus-state-label">집중 학습 중</span>
+      </p>
+      <div id="focus-clock" class="focus-clock" role="timer" aria-label="남은 시간">25:00</div>
+      <div id="focus-progress" class="focus-progress-track" role="progressbar"
+        aria-label="집중 학습 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div id="focus-progress-fill" class="focus-progress-fill"></div>
+      </div>
+      <p class="focus-overlay-quote">지금 이 순간의 집중이 목표를 만듭니다.</p>
+      <div class="focus-actions">
+        <button type="button" id="focus-toggle" class="focus-control">일시정지</button>
+        <button type="button" id="focus-finish" class="primary-button">완료 및 저장</button>
+        <button type="button" id="focus-cancel" class="focus-control focus-cancel">취소</button>
+      </div>
+    </div>
+  </section>
 </body>
 </html>
