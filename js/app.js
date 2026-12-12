@@ -545,7 +545,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function resetFocusTimer() {
-    const wasFullScreen = !focusActive.hidden;
+    const wasFullScreen = Boolean(focusActive && !focusActive.hidden);
     if (focusInterval !== null) window.clearInterval(focusInterval);
     focusInterval = null;
     focusTimer = null;
@@ -651,7 +651,7 @@ document.addEventListener("DOMContentLoaded", () => {
     };
     focusFeedback.textContent = "";
     focusForm.hidden = true;
-    setFocusView(true);
+    if (focusActive && focusMini) setFocusView(true);
     unlockFocusSound(); // Called from the user's start gesture.
     renderFocusTimer();
     focusInterval = window.setInterval(renderFocusTimer, 250);
