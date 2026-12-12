@@ -218,8 +218,16 @@ function createApp(options = {}) {
 
   // Serve public frontend assets; never expose credentials or database files.
   app.use("/css", express.static(path.join(ROOT, "css"), { index: false }));
-  app.use("/js", express.static(path.join(ROOT, "js"), { index: false }));
-  app.get("/", (req, res) => res.sendFile(path.join(ROOT, "index.html")));
+  // Keep HTML and JavaScript on the same deployment revision after UI updates.
+  // Authentication must not initialize against stale dashboard markup.
+  app.use("/js", express.static(path.join(ROOT, "js"), {
+    index: false,
+    setHeaders(res) { res.setHeader("Cache-Control", "no-store"); }
+  }));
+  app.get("/", (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.sendFile(path.join(ROOT, "index.html"));
+  });
   app.use("/api", (req, res) => res.status(404).json({ error: "API endpoint not found" }));
   app.use((req, res) => res.status(404).type("text/plain").send("404 Not Found"));
   app.locals.database = db;
