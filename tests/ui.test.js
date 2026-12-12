@@ -248,11 +248,31 @@ test("signup mismatch never reaches the server; matching passwords can register"
 
 test("login cannot fall back to a GET URL when frontend initialization fails", () => {
   assert.match(html, /id="auth-form" class="auth-form" method="post"/);
-  assert.match(html, /js\/auth\.js\?v=20261212-login-fix/);
-  assert.match(html, /js\/app\.js\?v=20261212-login-fix/);
+  assert.match(html, /js\/auth\.js\?v=20261212-login-recovery-2/);
+  assert.match(html, /js\/app\.js\?v=20261212-login-recovery-2/);
   assert.match(auth, /event\.preventDefault\(\);\s*if \(!window\.StudentAuth\.isReady\(\)\)/);
   assert.match(auth, /initialized = true/);
   assert.match(app, /focusMinimize\?\.addEventListener/);
   assert.match(app, /focusMiniExpand\?\.addEventListener/);
   assert.match(app, /focusMinimize\?\.focus\?\.\(\)/);
+});
+
+test("missing old study form does not abort app startup before authentication", () => {
+  const marker = app.indexOf('  const studyForm = document.querySelector("#study-form");');
+  const fn = app.indexOf("  function localDateString(", marker);
+  assert.ok(marker >= 0 && fn > marker);
+  const partial = app.slice(marker, fn);
+  const mock = { querySelector(selector) { return null; } };
+  const result = new Function("document", partial + "\nreturn { studyForm, studyList, dateInput };")(mock);
+  assert.equal(result.studyForm, null);
+  assert.equal(result.studyList, null);
+  assert.equal(result.dateInput, null);
+  assert.match(app, /studyForm\?\.addEventListener\("submit"/);
+  assert.match(app, /studyList\?\.addEventListener\("click"/);
+  assert.match(app, /if \(!studyList\) return;/);
+  assert.match(app, /focusForm\?\.addEventListener\("submit"/);
+  assert.match(app, /focusDuration\?\.addEventListener\("input"/);
+  assert.match(app, /const wasFullScreen = Boolean\(focusActive && !focusActive\.hidden\)/);
+  const server = source("server.js");
+  assert.match(server, /Cache-Control", "no-store"/);
 });
