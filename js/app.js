@@ -479,6 +479,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const focusFeedback = document.querySelector("#focus-feedback");
   const focusToggle = document.querySelector("#focus-toggle");
   const focusMiniToggle = document.querySelector("#focus-mini-toggle");
+  const focusMinimize = document.querySelector("#focus-minimize");
+  const focusMiniExpand = document.querySelector("#focus-mini-expand");
   const pageTitle = document.title;
   let focusTimer = null;
   let focusInterval = null;
@@ -532,13 +534,25 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  function setFocusView(fullScreen) {
+    if (!focusTimer) return;
+    focusActive.hidden = !fullScreen;
+    focusMini.hidden = fullScreen;
+    document.body?.classList?.toggle("focus-overlay-open", fullScreen);
+    if (fullScreen) focusMinimize.focus?.();
+    else focusMiniExpand.focus?.();
+  }
+
   function resetFocusTimer() {
+    const wasFullScreen = !focusActive.hidden;
     if (focusInterval !== null) window.clearInterval(focusInterval);
     focusInterval = null;
     focusTimer = null;
     focusForm.hidden = false;
     focusActive.hidden = true;
     focusMini.hidden = true;
+    document.body?.classList?.remove("focus-overlay-open");
+    if (wasFullScreen) focusForm.querySelector?.('button[type="submit"]')?.focus?.();
     focusToggle.textContent = "일시정지";
     focusMiniToggle.textContent = "일시정지";
     focusMiniToggle.setAttribute("aria-label", "타이머 일시정지");
@@ -634,14 +648,39 @@ document.addEventListener("DOMContentLoaded", () => {
     };
     focusFeedback.textContent = "";
     focusForm.hidden = true;
-    focusActive.hidden = false;
-    focusMini.hidden = false;
+    setFocusView(true);
     unlockFocusSound(); // Called from the user's start gesture.
     renderFocusTimer();
     focusInterval = window.setInterval(renderFocusTimer, 250);
   });
   focusToggle.addEventListener("click", toggleFocusTimer);
   focusMiniToggle.addEventListener("click", toggleFocusTimer);
+  focusMinimize.addEventListener("click", () => setFocusView(false));
+  focusMiniExpand.addEventListener("click", () => setFocusView(true));
+
+  // Escape minimizes the overlay without stopping the study session.
+  // Keep keyboard focus inside the visible dialog while it is expanded.
+  const focusDialogButtons = [
+    focusMinimize, focusToggle, document.querySelector("#focus-finish"),
+    document.querySelector("#focus-cancel")
+  ];
+  document.addEventListener("keydown", event => {
+    if (!focusTimer || focusActive.hidden) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      setFocusView(false);
+    } else if (event.key === "Tab") {
+      const first = focusDialogButtons[0];
+      const last = focusDialogButtons[focusDialogButtons.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus?.();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus?.();
+      }
+    }
+  });
   document.querySelector("#focus-finish").addEventListener("click", () => finishFocusTimer());
   document.querySelector("#focus-mini-finish").addEventListener("click", () => finishFocusTimer());
   document.querySelector("#focus-cancel").addEventListener("click", () => {
