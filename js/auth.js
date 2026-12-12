@@ -7,6 +7,7 @@ window.StudentAuth = (() => {
   const app = () => document.querySelector(".app-shell");
   const errorElement = () => document.querySelector("#auth-error");
   let mode = "login";
+  let initialized = false;
 
   async function request(url, options = {}) {
     const response = await fetch(url, {
@@ -56,6 +57,7 @@ window.StudentAuth = (() => {
   }
   async function initialize(handlers) {
     callbacks = handlers;
+    initialized = true;
     document.querySelector("#auth-switch-button").addEventListener("click", () => {
       setMode(mode === "login" ? "register" : "login");
     });
@@ -112,5 +114,17 @@ window.StudentAuth = (() => {
       if (error.status !== 401) errorElement().textContent = "서버 연결을 확인해 주세요.";
     }
   }
-  return { request, initialize };
+  return { request, initialize, isReady: () => initialized };
 })();
+
+// Protect credentials even if the dashboard script fails before registering login.
+// JavaScript handles authentication via POST /api/auth/login instead of native form navigation.
+document.addEventListener("DOMContentLoaded", () => {
+  document.querySelector("#auth-form")?.addEventListener("submit", event => {
+    event.preventDefault();
+    if (!window.StudentAuth.isReady()) {
+      const feedback = document.querySelector("#auth-error");
+      if (feedback) feedback.textContent = "페이지를 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.";
+    }
+  });
+});
