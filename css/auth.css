@@ -7,18 +7,18 @@
 .auth-brand strong { font-size: 17px; }
 .auth-brand small { font-size: 10px; letter-spacing: 1.5px; color: var(--color-muted-soft); }
 .auth-card h1 { margin: 7px 0; font-size: 28px; letter-spacing: -.8px; }
-.auth-description { color: var(--color-muted); font-size: 12px; margin-bottom: 23px; }
+.auth-description { color: var(--color-muted); font-size: 14px; margin-bottom: 23px; }
 .auth-form { display: grid; gap: 15px; }
-.auth-form label { display: grid; gap: 7px; color: #4a526b; font-weight: 700; font-size: 12px; }
-.auth-form input { width: 100%; min-width: 0; height: 45px; padding: 10px 12px; border: 1px solid #d9ddeb; border-radius: 10px; color: #252a44; background: #fff; font: inherit; font-size: 13px; }
+.auth-form label { display: grid; gap: 7px; color: #4a526b; font-weight: 700; font-size: 14px; }
+.auth-form input { width: 100%; min-width: 0; height: 47px; padding: 11px 13px; border: 1px solid #d9ddeb; border-radius: 10px; color: #252a44; background: #fff; font: inherit; font-size: 16px; line-height: 1.55; }
 .auth-form input:focus { outline: 2px solid #dcd9ff; border-color: #6257d9; }
-.auth-submit { min-height: 45px; border: 0; border-radius: 10px; background: #6257d9; color: white; font-weight: 750; }
+.auth-submit { min-height: 47px; font-size: 15px; border: 0; border-radius: 10px; background: #6257d9; color: white; font-weight: 750; }
 .auth-submit:hover { background: #4c41c6; }
 .auth-submit:disabled { opacity: .6; cursor: wait; }
-.auth-error { min-height: 1em; color: #b43c49; font-size: 12px; }
-.auth-switch { margin-top: 18px; text-align: center; font-size: 12px; color: var(--color-muted); }
+.auth-error { min-height: 1em; color: #b43c49; font-size: 14px; }
+.auth-switch { margin-top: 18px; text-align: center; font-size: 14px; color: var(--color-muted); }
 .auth-switch button { border: 0; background: none; font-weight: 750; color: #6257d9; text-decoration: underline; cursor: pointer; }
-.logout-button { border: 1px solid #e3e4ee; border-radius: 8px; background: white; color: var(--color-muted); font-size: 11px; padding: 7px 10px; cursor: pointer; }
+.logout-button { border: 1px solid #e3e4ee; border-radius: 8px; background: white; color: var(--color-muted); font-size: 13.5px; padding: 9px 12px; cursor: pointer; }
 .logout-button:hover { color: #a23c4e; border-color: #efced4; }
 @media(max-width:560px) { .auth-card { padding: 26px 22px; } .topbar-right { gap: 8px; } #account-name { max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
 
