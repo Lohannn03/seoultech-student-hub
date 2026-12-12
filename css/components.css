@@ -41,3 +41,98 @@
 .text-link span { padding-left: 3px; }
 .panel-tag, .status-pill { padding: 5px 9px; border-radius: 20px; color: #6257d9; background: #f0efff; font-size: 14px; font-weight: 800; letter-spacing: .7px; }
 .muted-copy { color: var(--color-muted-soft); font-size: 14px; }
+
+/* Immersive focus mode: the single timer continues when the overlay is minimized. */
+body.focus-overlay-open { overflow: hidden; }
+.focus-active.focus-overlay {
+  position: fixed; inset: 0; z-index: 1000; isolation: isolate;
+  display: flex; align-items: center; justify-content: center;
+  overflow-y: auto; padding: clamp(36px, 6vw, 76px) 24px;
+  color: #f8fafc;
+  background: radial-gradient(ellipse at 50% 30%, #233252 0%, #152138 46%, #0f172a 100%);
+}
+.focus-active.focus-overlay::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(circle at 50% 80%, rgba(64, 197, 161, .07), transparent 45%);
+}
+.focus-overlay-content {
+  width: min(100%, 820px); margin: auto; text-align: center;
+}
+.focus-overlay-minimize {
+  position: fixed; top: max(20px, env(safe-area-inset-top));
+  right: max(22px, env(safe-area-inset-right)); z-index: 1;
+  min-height: 44px; padding: 11px 16px;
+  border: 1px solid rgba(226,232,240,.3); border-radius: 12px;
+  background: rgba(255,255,255,.07); color: #e2e8f0;
+  font-size: 14px; font-weight: 700; cursor: pointer;
+  transition: background .2s, border-color .2s;
+}
+.focus-overlay-minimize:hover, .focus-overlay-minimize:focus-visible {
+  background: rgba(255,255,255,.15); border-color: rgba(226,232,240,.6);
+}
+.focus-overlay-eyebrow {
+  margin: 0 0 28px; color: #9caacf; font-size: 15px;
+  font-weight: 750; letter-spacing: .18em;
+}
+.focus-overlay .focus-status {
+  justify-content: center; gap: 11px; color: #d1fae5;
+  font-size: clamp(17px, 2vw, 23px); line-height: 1.55;
+  font-weight: 700; overflow-wrap: anywhere;
+}
+.focus-overlay .focus-status-dot {
+  width: 12px; height: 12px; background: #34d399;
+  box-shadow: 0 0 18px rgba(52, 211, 153, .8);
+}
+.focus-overlay .focus-clock {
+  margin: 24px 0 26px; color: #fff;
+  font-size: clamp(4rem, 10vw, 6.5rem);
+  line-height: 1.15; letter-spacing: .02em; font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 4px 30px rgba(0, 0, 0, .2);
+}
+.focus-overlay .focus-progress-track {
+  width: min(100%, 700px); height: 12px; margin: 0 auto;
+  background: rgba(226,232,240,.19); border-radius: 999px;
+}
+.focus-overlay .focus-progress-fill {
+  background: linear-gradient(90deg, #34d399, #81e6d1);
+}
+.focus-overlay-quote {
+  margin: 28px auto 42px; color: #bdc9df;
+  font-size: clamp(15px, 2vw, 18px); line-height: 1.65;
+}
+.focus-overlay .focus-actions {
+  justify-content: center; gap: 12px; margin-top: 0;
+}
+.focus-overlay .focus-actions button {
+  min-width: 148px; min-height: 54px; padding: 13px 20px;
+  border-radius: 12px; font-size: 16px; font-weight: 750;
+  cursor: pointer;
+}
+.focus-overlay .focus-control {
+  color: #e2e8f0; border: 1px solid rgba(226,232,240,.35);
+  background: rgba(255,255,255,.08);
+}
+.focus-overlay .focus-control:hover,
+.focus-overlay .focus-control:focus-visible { background: rgba(255,255,255,.16); }
+.focus-overlay .primary-button {
+  color: #0f172a; background: #81e6d1; border: 1px solid #81e6d1;
+}
+.focus-overlay .primary-button:hover,
+.focus-overlay .primary-button:focus-visible { background: #a7f3df; }
+.focus-overlay .focus-cancel { color: #fecdd3; border-color: rgba(251,113,133,.4); }
+.focus-overlay.is-paused .focus-status { color: #cbd5e1; }
+.focus-overlay button:focus-visible { outline: 3px solid #a5b4fc; outline-offset: 3px; }
+
+@media (max-width: 560px) {
+  .focus-active.focus-overlay { padding: 85px 18px 32px; }
+  .focus-overlay-minimize { top: 16px; right: 16px; }
+  .focus-overlay-eyebrow { margin-bottom: 18px; }
+  .focus-overlay .focus-clock { margin: 22px 0; }
+  .focus-overlay-quote { margin: 24px 0 28px; }
+  .focus-overlay .focus-actions { display: grid; gap: 10px; }
+  .focus-overlay .focus-actions button { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .focus-overlay-minimize { transition: none; }
+}
