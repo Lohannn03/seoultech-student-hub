@@ -43,20 +43,26 @@
 .muted-copy { color: var(--color-muted-soft); font-size: 14px; }
 
 /* Immersive focus mode: the single timer continues when the overlay is minimized. */
+/* The hidden attribute must take priority over class-based display declarations. */
+[hidden] { display: none !important; }
+
 body.focus-overlay-open { overflow: hidden; }
-.focus-active.focus-overlay {
-  position: fixed; inset: 0; z-index: 1000; isolation: isolate;
-  display: flex; align-items: center; justify-content: center;
-  overflow-y: auto; padding: clamp(36px, 6vw, 76px) 24px;
-  color: #f8fafc;
-  background: radial-gradient(ellipse at 50% 30%, #233252 0%, #152138 46%, #0f172a 100%);
+.focus-active.focus-overlay:not([hidden]) {
+  position: fixed; inset: 0; top: 0; left: 0;
+  width: 100vw; height: 100vh; height: 100dvh;
+  z-index: 9999; isolation: isolate;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  overflow-x: hidden; overflow-y: auto;
+  padding: clamp(36px, 6vw, 76px) 24px;
+  color: #f8fafc; background: #0f172a;
 }
 .focus-active.focus-overlay::before {
   content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background: radial-gradient(circle at 50% 80%, rgba(64, 197, 161, .07), transparent 45%);
 }
 .focus-overlay-content {
-  width: min(100%, 820px); margin: auto; text-align: center;
+  min-width: 0; max-width: 100%; width: min(100%, 820px);
+  margin: auto; text-align: center;
 }
 .focus-overlay-minimize {
   position: fixed; top: max(20px, env(safe-area-inset-top));
@@ -125,7 +131,7 @@ body.focus-overlay-open { overflow: hidden; }
 .focus-overlay button:focus-visible { outline: 3px solid #a5b4fc; outline-offset: 3px; }
 
 @media (max-width: 560px) {
-  .focus-active.focus-overlay { padding: 85px 18px 32px; }
+  .focus-active.focus-overlay:not([hidden]) { padding: 85px 18px 32px; }
   .focus-overlay-minimize { top: 16px; right: 16px; }
   .focus-overlay-eyebrow { margin-bottom: 18px; }
   .focus-overlay .focus-clock { margin: 22px 0; }
