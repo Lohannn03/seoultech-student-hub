@@ -90,6 +90,15 @@
 .deadline-soon { color: #9b4c08; background: #fff2df; border: 1px solid #f5d3a3; }
 .deadline-upcoming { color: #47617c; background: #edf3fa; border: 1px solid #d8e4f1; }
 
+/* Keep forms, lists and cards inside their grid tracks on every viewport. */
+.content-grid .panel, .bottom-grid .panel, .stats-grid .stat-card,
+.entry-form, .form-row, .focus-timer, .item-list,
+.item-row, .weather-widget {
+  min-width: 0; max-width: 100%;
+}
+.entry-form > *, .form-row > *, .item-row > * { min-width: 0; }
+.item-row, .weather-widget { overflow-wrap: anywhere; }
+
 /* Focus study timer */
 .focus-timer {
   margin-top: 17px; padding: 18px;
