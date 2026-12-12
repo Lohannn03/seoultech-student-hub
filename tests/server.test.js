@@ -6,7 +6,7 @@ const { createApp } = require("../server");
 
 async function withServer(run) {
   // Use an isolated in-memory database for every test.
-  const server = createApp({ databasePath: ":memory:", cookieSecure: false }).listen(0, "127.0.0.1");
+  const server = createApp({ databasePath: ":memory:", cookieSecure: false, demoAccount: null }).listen(0, "127.0.0.1");
   try {
     await new Promise(resolve => server.once("listening", resolve));
     const base = `http://127.0.0.1:${server.address().port}`;
@@ -130,7 +130,7 @@ test("rejects bad registration and invalid data", () => withServer(async base =>
 
 test("existing SQLite rows without notes load with an empty notes array", async () => {
   const { createApp } = require("../server");
-  const app = createApp({ databasePath: ":memory:", cookieSecure: false });
+  const app = createApp({ databasePath: ":memory:", cookieSecure: false, demoAccount: null });
   await app.locals.database.ready;
   const userId = await app.locals.database.createUser("Legacy", "legacy@example.com", "00".repeat(16), "00".repeat(64), Date.now());
   await app.locals.database.writeData(userId, JSON.stringify({ classes: [], tasks: [], sessions: [] }), Date.now());
