@@ -119,7 +119,7 @@ window.StudentAuth = (() => {
 
 // Protect credentials even if the dashboard script fails before registering login.
 // JavaScript handles authentication via POST /api/auth/login instead of native form navigation.
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener?.("DOMContentLoaded", () => {
   document.querySelector("#auth-form")?.addEventListener("submit", event => {
     event.preventDefault();
     if (!window.StudentAuth.isReady()) {
