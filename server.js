@@ -5,6 +5,7 @@ const path = require("node:path");
 const { randomBytes, createHash, scrypt, timingSafeEqual } = require("node:crypto");
 const { promisify } = require("node:util");
 const { createDatabase } = require("./database");
+const { buildDemoData } = require("./demo-data");
 
 const scryptAsync = promisify(scrypt);
 const ROOT = __dirname;
@@ -87,9 +88,38 @@ function createApp(options = {}) {
       && (notes === undefined || notes.every(x => validId(x) && validText(x.title, 100) && validText(x.content, 1000)));
   }
 
+  // Demo credentials are configured through private server environment variables.
+  // Seeding is transactional and skips an existing account instead of replacing its work.
+  const demoAccount = Object.hasOwn(options, "demoAccount")
+    ? options.demoAccount
+    : (process.env.DEMO_EMAIL || process.env.DEMO_PASSWORD
+        ? { email: process.env.DEMO_EMAIL, password: process.env.DEMO_PASSWORD,
+            name: process.env.DEMO_NAME || "데모 학생" }
+        : null);
+  async function seedDemoAccount() {
+    if (!demoAccount) return;
+    const email = cleanEmail(demoAccount.email);
+    const password = demoAccount.password;
+    const name = typeof demoAccount.name === "string" ? demoAccount.name.trim() : "";
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254
+      || typeof password !== "string" || password.length < 12 || password.length > 128
+      || name.length < 2 || name.length > 60) {
+      throw new Error("데모 계정 설정 오류: DEMO_EMAIL, DEMO_PASSWORD(12자 이상), DEMO_NAME을 확인하세요.");
+    }
+    const data = buildDemoData();
+    if (!validData(data)) throw new Error("데모 학습 데이터 형식이 올바르지 않습니다.");
+    const salt = randomBytes(16).toString("hex");
+    const hash = await hashPassword(password, salt);
+    const created = await db.createSeededUser(name, email, salt, hash, Date.now(), JSON.stringify(data));
+    console.info(created ? "데모 계정 및 기본 데이터가 생성되었습니다."
+      : "기존 데모 계정을 유지합니다. 사용자 데이터는 변경하지 않았습니다.");
+  }
+  const ready = db.ready.then(seedDemoAccount);
+  app.locals.ready = ready;
+
   // Wait for schema initialization before processing API requests.
   app.use("/api", async (req, res, next) => {
-    try { await db.ready; } catch (error) {
+    try { await ready; } catch (error) {
       console.error("Database unavailable:", error.message);
       return res.status(503).json({ error: "데이터베이스 연결이 불가능합니다." });
     }
@@ -199,7 +229,7 @@ function createApp(options = {}) {
 if (require.main === module) {
   const port = Number(process.env.PORT) || 3000;
   const app = createApp();
-  app.locals.database.ready.then(() => {
+  app.locals.ready.then(() => {
     app.listen(port, "0.0.0.0", () => {
       console.log(`SeoulTech Student Hub running at http://localhost:${port}`);
     });
