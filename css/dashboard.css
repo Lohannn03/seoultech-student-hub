@@ -90,6 +90,13 @@
 .deadline-soon { color: #9b4c08; background: #fff2df; border: 1px solid #f5d3a3; }
 .deadline-upcoming { color: #47617c; background: #edf3fa; border: 1px solid #d8e4f1; }
 
+/* Study/notes/campus stay within the padded cards in main-content. */
+.study-panel > *, .resources-panel > *, .quick-panel > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.study-panel > .focus-timer { width: 100%; }
+
 /* Keep forms, lists and cards inside their grid tracks on every viewport. */
 .content-grid .panel, .bottom-grid .panel, .stats-grid .stat-card,
 .entry-form, .form-row, .focus-timer, .item-list,
