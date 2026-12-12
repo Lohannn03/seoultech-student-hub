@@ -309,7 +309,9 @@ test("desktop layout keeps its two-column grid and clips accidental horizontal o
   assert.match(layout, /\.content-grid\s*\{\s*display: grid; grid-template-columns: minmax\(0, 1\.2fr\) minmax\(300px, \.8fr\)/);
   assert.match(layout, /\.dashboard-grid, \.stats-grid, \.content-grid, \.bottom-grid\s*\{[^}]*min-width: 0; max-width: 100%;[^}]*overflow-x: hidden/);
   const responsive = readFileSync(path.join(__dirname, "..", "css", "responsive.css"), "utf8");
-  assert.match(responsive, /@media \(max-width: 1150px\)\s*\{[^}]*\.content-grid \{ grid-template-columns: minmax\(0, 1fr\)/);
+  const mediumBreakpoint = responsive.split("@media (max-width: 1150px) {")[1]
+    .split("@media (max-width: 820px) {")[0];
+  assert.match(mediumBreakpoint, /\.content-grid \{ grid-template-columns: minmax\(0, 1fr\)/);
   const dashboard = readFileSync(path.join(__dirname, "..", "css", "dashboard.css"), "utf8");
   assert.match(dashboard, /\.content-grid \.panel, \.bottom-grid \.panel/);
   assert.match(html, /css\/layout\.css\?v=20261212-focus-layout/);
