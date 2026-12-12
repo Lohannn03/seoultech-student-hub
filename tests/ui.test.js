@@ -22,7 +22,7 @@ test("greeting is bound to logged-in account and reset on logout", () => {
 
 test("sidebar has no duplicate account card and returns to dashboard", () => {
   assert.doesNotMatch(html, /profile-mini|sidebar-username|sidebar-email/);
-  assert.match(html, /class="nav-link active" href="#dashboard" aria-current="location"/);
+  assert.match(html, /class="nav-link active" href="#dashboard" title="대시보드" aria-current="location"/);
   assert.match(html, /id="account-name"/);
   assert.match(html, /id="logout-button"/);
   assert.match(app, /resetDashboardNavigation/);
