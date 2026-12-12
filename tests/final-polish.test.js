@@ -184,7 +184,7 @@ test("weekly study description changes only when this week's minutes are positiv
     return d;
   };
   const renderStudies = new Function("sessions", "studyList", "emptyList", "make", "actionButton", "document", "weekStart", "localDateString",
-    getSection("  function renderStudies() {", "  studyForm.addEventListener(") + "\nreturn renderStudies;")(
+    getSection("  function renderStudies() {", "  studyForm?.addEventListener(") + "\nreturn renderStudies;")(
       sessions, studyList, emptyList, make, actionButton, doc, weekStart, localDateString
     );
   renderStudies();
