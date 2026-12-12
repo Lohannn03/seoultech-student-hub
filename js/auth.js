@@ -8,6 +8,21 @@ window.StudentAuth = (() => {
   const errorElement = () => document.querySelector("#auth-error");
   let mode = "login";
   let initialized = false;
+  // Restore a session only after the user has explicitly signed in on this tab.
+  // This flag does not grant access: the server still verifies the HttpOnly cookie.
+  const manualLoginKey = "studenthub.auth.manually-signed-in";
+  function hasManualLogin() {
+    try { return window.sessionStorage?.getItem(manualLoginKey) === "true"; }
+    catch { return false; }
+  }
+  function setManualLogin(enabled) {
+    try {
+      if (enabled) window.sessionStorage?.setItem(manualLoginKey, "true");
+      else window.sessionStorage?.removeItem(manualLoginKey);
+    } catch {
+      // Restricted storage: ask for manual login again on the next page load.
+    }
+  }
 
   async function request(url, options = {}) {
     const response = await fetch(url, {
@@ -52,6 +67,7 @@ window.StudentAuth = (() => {
     await callbacks.onLogin(user);
     document.querySelector("#auth-form").reset();
     errorElement().textContent = "";
+    setManualLogin(true);
     showApp();
     if (callbacks.afterLogin) callbacks.afterLogin(user);
   }
@@ -97,6 +113,7 @@ window.StudentAuth = (() => {
       try {
         if (callbacks.beforeLogout) await callbacks.beforeLogout();
         await request("/api/auth/logout", { method: "POST", body: "{}" });
+        setManualLogin(false);
         callbacks.onLogout();
         setMode("login");
         showScreen();
@@ -107,10 +124,14 @@ window.StudentAuth = (() => {
       }
     });
     showScreen();
+    // A new/anonymous tab shows login even when another tab has an active cookie.
+    // Previously authenticated tabs may restore only after server validation.
+    if (!hasManualLogin()) return;
     try {
       const current = await request("/api/auth/me");
       await completeLogin(current.user);
     } catch (error) {
+      setManualLogin(false);
       if (error.status !== 401) errorElement().textContent = "서버 연결을 확인해 주세요.";
     }
   }
