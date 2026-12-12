@@ -52,6 +52,32 @@ document.addEventListener("DOMContentLoaded", () => {
     return node;
   };
 
+  // Sidebar preference is strictly local UI state; no account data leaves the API.
+  const sidebarShell = document.querySelector(".app-shell");
+  const sidebarToggle = document.querySelector("#sidebar-toggle");
+  const sidebarStorageKey = "studenthub.sidebar-collapsed";
+  function setSidebarCollapsed(collapsed) {
+    sidebarShell.classList.toggle("sidebar-collapsed", collapsed);
+    sidebarToggle.textContent = collapsed ? "»" : "«";
+    sidebarToggle.setAttribute("aria-expanded", String(!collapsed));
+    sidebarToggle.setAttribute("aria-label", collapsed ? "사이드바 펼치기" : "사이드바 접기");
+    sidebarToggle.title = collapsed ? "사이드바 펼치기" : "사이드바 접기";
+  }
+  try {
+    setSidebarCollapsed(window.localStorage.getItem(sidebarStorageKey) === "true");
+  } catch {
+    setSidebarCollapsed(false);
+  }
+  sidebarToggle.addEventListener("click", () => {
+    const collapsed = !sidebarShell.classList.contains("sidebar-collapsed");
+    setSidebarCollapsed(collapsed);
+    try {
+      window.localStorage.setItem(sidebarStorageKey, String(collapsed));
+    } catch {
+      // Private browsing or restricted storage: keep the current UI selection.
+    }
+  });
+
   // Keep the sidebar selection in sync with clicks and manual scrolling.
   // Panels in the two-column grid can share the same vertical position.
   const navLinks = [...document.querySelectorAll(".main-nav .nav-link")];
@@ -151,6 +177,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   function renderClasses() {
     classCount.textContent = String(classes.length);
+    const classDescription = classCount.closest?.(".stat-card")?.querySelector("#class-description");
+    if (classDescription) classDescription.textContent = classes.length
+      ? "이번 주 등록된 정규 수업" : "시간표 등록 후 확인할 수 있습니다.";
     classList.replaceChildren();
     if (!classes.length) return emptyList(classList, "아직 등록된 수업이 없습니다.");
     const sorted = [...classes].sort((a, b) => a.day - b.day || a.start.localeCompare(b.start));
@@ -188,7 +217,12 @@ document.addEventListener("DOMContentLoaded", () => {
     return badge;
   }
   function renderTasks() {
-    taskCount.textContent = String(tasks.filter(item => !item.done).length);
+    const pendingTasks = tasks.filter(item => !item.done).length;
+    taskCount.textContent = String(pendingTasks);
+    const taskDescription = taskCount.closest?.(".stat-card")?.querySelector("#task-description");
+    if (taskDescription) taskDescription.textContent = pendingTasks
+      ? "마감 전 완료해야 할 과제"
+      : tasks.length ? "모든 과제를 완료했습니다!" : "과제를 등록하면 여기에 표시됩니다.";
     taskList.replaceChildren();
     if (!tasks.length) return emptyList(taskList, "등록된 과제가 없습니다.");
     const sorted = [...tasks].sort((a, b) =>
@@ -225,6 +259,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function renderNotes() {
     noteCount.textContent = String(notes.length);
+    const noteDescription = noteCount.closest?.(".stat-card")?.querySelector("#note-description");
+    if (noteDescription) noteDescription.textContent = notes.length
+      ? "저장된 강의 노트 및 링크" : "노트와 자료를 모아 관리할 수 있습니다.";
     noteList.replaceChildren();
     if (!notes.length) return emptyList(noteList, "등록된 노트가 없습니다.");
     for (const item of [...notes].reverse()) {
@@ -388,6 +425,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const totalMinutes = weekly.reduce((sum,x) => sum+x.minutes,0);
     const hours = (totalMinutes/60).toFixed(1).replace(/\.0$/,"");
     document.querySelector("#study-hours").textContent = hours;
+    const studyDescription = document.querySelector("#study-description");
+    if (studyDescription) studyDescription.textContent = totalMinutes > 0
+      ? "이번 주 누적 집중 학습 시간" : "학습 기록을 시작해 보세요.";
     document.querySelector("#weekly-study").replaceChildren(document.createTextNode(hours), make("small","","시간"));
     const days = Array.from({length:7},(_,index)=>{
       const date = new Date(monday); date.setDate(date.getDate()+index);
@@ -661,6 +701,7 @@ document.addEventListener("DOMContentLoaded", () => {
     renderStudies();
     renderNotes();
     document.querySelector("#welcome-username").textContent = "학생";
+    document.querySelector("#welcome-honorific").textContent = "님";
     document.querySelector("#account-name").textContent = "내 계정";
     document.querySelector("#account-avatar").textContent = "ST";
     resetDashboardNavigation();
@@ -677,6 +718,7 @@ document.addEventListener("DOMContentLoaded", () => {
     nextId = Math.max(0, ...[...classes, ...tasks, ...sessions, ...notes].map(x => x.id)) + 1;
     const displayName = typeof user.name === "string" && user.name.trim() ? user.name.trim() : "학생";
     document.querySelector("#welcome-username").textContent = displayName;
+    document.querySelector("#welcome-honorific").textContent = displayName.endsWith("님") ? "" : "님";
     document.querySelector("#account-name").textContent = displayName;
     document.querySelector("#account-avatar").textContent = displayName.slice(0, 1).toUpperCase();
     renderClasses();
