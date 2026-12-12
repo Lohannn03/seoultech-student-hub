@@ -20,6 +20,13 @@
 .auth-switch button { border: 0; background: none; font-weight: 750; color: #6257d9; text-decoration: underline; cursor: pointer; }
 .logout-button { border: 1px solid #e3e4ee; border-radius: 8px; background: white; color: var(--color-muted); font-size: 13.5px; padding: 9px 12px; cursor: pointer; }
 .logout-button:hover { color: #a23c4e; border-color: #efced4; }
-@media(max-width:560px) { .auth-card { padding: 26px 22px; } .topbar-right { gap: 8px; } #account-name { max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+@media(max-width:560px) {
+  .auth-card { padding: 26px 22px; }
+  .topbar-right { gap: 7px; }
+  #account-name {
+    min-width: 0; max-width: min(42vw, 180px);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+}
 
 .auth-form input::placeholder { color: var(--color-muted-soft); opacity: 1; }
