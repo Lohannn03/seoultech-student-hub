@@ -1,7 +1,7 @@
 # 무료 클라우드 배포: Render Free + Neon Free
 
 프로젝트: **SeoulTech Student Hub**
-상태: Render Free Web Service의 Live 상태와 Neon의 사용자 계정 저장이 확인되었습니다. 최신 코드의 배포 상태 및 데모 계정 초기화는 별도로 확인해야 합니다.
+상태: Render Web Service의 Live 화면, Neon의 데모 초기 데이터(시간표 3개·과제 4개·학습 기록 3개·노트 2개) 및 재배포 후 데이터 유지가 사용자 테스트로 확인되었습니다. 이 기록은 확인 당시의 결과이며, 이후 배포 상태는 Render 대시보드에서 다시 확인해야 합니다.
 
 ## 1. 무료 구성 선택 이유
 
@@ -78,7 +78,7 @@ Render 참고:
 
 | 환경 변수 | 입력 예시 | 공개 여부 |
 | --- | --- | --- |
-| `DEMO_EMAIL` | `test-student@example.com` (원하는 데모 이메일) | 개인 설정 |
+| `DEMO_EMAIL` | `demo@seoultech-student-hub.test` (현재 시연에 사용한 예시) | 개인 설정 |
 | `DEMO_PASSWORD` | 직접 만든 12자 이상의 고유 비밀번호 | **비공개** |
 | `DEMO_NAME` | `데모 학생` (선택 사항) | 개인 설정 |
 
@@ -102,7 +102,7 @@ SELECT u.id, u.name, u.email,
        jsonb_array_length(d.body::jsonb -> 'notes') AS notes_count
 FROM users AS u
 JOIN student_data AS d ON d.user_id = u.id
-WHERE u.email = 'test-student@example.com';
+WHERE u.email = 'demo@seoultech-student-hub.test';
 ```
 
 ## 6. 배포 후 반드시 확인할 테스트
